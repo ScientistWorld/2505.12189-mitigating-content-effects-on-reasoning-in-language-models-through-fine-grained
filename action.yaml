@@ -1,8 +1,8 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: pending
+action: submit
 gpus: 1
 test: false
 milestone: core_claim
-notes: ""
+notes: "Run audited per-layer Qwen 2.5 3B zero-shot conditional CAST/K-CAST on an 800-example balanced subset with a denser alpha-magnitude grid."
