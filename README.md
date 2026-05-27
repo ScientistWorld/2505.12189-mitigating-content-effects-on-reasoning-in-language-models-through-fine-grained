@@ -3,9 +3,10 @@
 This paper studies whether inference-time activation steering can make language
 models judge syllogisms by formal validity rather than semantic plausibility.
 The reproduced environment packages the released syllogism data, an unsteered
-Qwen baseline, CAA steering, and K-CAST conditional steering. Evaluation reports
-both the benefit metric, accuracy, and the constraint metric, content effect, so
-future agents must improve reasoning without simply increasing plausibility bias.
+Qwen baseline, CAA steering, and CAST/K-CAST conditional steering. Evaluation
+reports both the benefit metric, accuracy, and the constraint metric, content
+effect, so future agents must improve reasoning without simply increasing
+plausibility bias.
 
 ---
 
@@ -44,12 +45,17 @@ At test time, static CAA adds `alpha * steering_vector` to the final-token hidde
 state at the selected layers before reading the next-token logits for "valid" and
 "invalid".
 
+CAST computes validity-conditioned activation centroids at each steered layer.
+For a test example, each layer compares the current activation to the valid and
+invalid condition projections and chooses the intervention sign accordingly.
+
 K-CAST keeps individual condition activations from the training set, labelled by
-formal validity. For a test example, it finds the nearest training activations by
-cosine similarity and uses the majority validity label to choose the sign of the
-intervention. This preserves the paper's fine-grained conditional steering
-procedure: valid-looking inputs receive the negative steering sign and
-invalid-looking inputs receive the positive steering sign.
+formal validity, at each steered layer. For a test example, each layer finds the
+nearest training activations by cosine similarity and uses the majority validity
+label to choose the sign of the intervention. This preserves the paper's
+fine-grained conditional steering procedure: valid-looking inputs receive the
+negative steering sign and invalid-looking inputs receive the positive steering
+sign.
 
 This reproduction uses the paper's released syllogism data and a locally cached
 Qwen 2.5 1.5B Instruct model, one of the model families and sizes reported in
@@ -66,6 +72,8 @@ including `method`, `label`, `prediction`, `validity`, and `plausibility`.
 
 The main experiment is zero-shot syllogistic reasoning with Qwen 2.5 1.5B
 Instruct on a balanced subset of the paper's released syllogism dataset.
+Additional packaged targets cover the same model with four in-context examples
+and a Qwen 2.5 3B conditional-steering setting.
 
 Metrics:
 
@@ -170,12 +178,45 @@ over the unsteered model, ideally by increasing accuracy and reducing
 
 </details>
 
+### Iteration 3: gpt-5.5
+- **Milestone**: `secondary_claims` | **Status**: done
+- **Working time**: 18m | **GPU**: 0.1h
+- **Jobs**: 7 total (6 completed, 1 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-05-27 16:34] - core_claim_plus
+- Existing zero-shot and four-shot Qwen 2.5 1.5B runs reproduce the core
+  accuracy/content-effect trade-off.
+- Added the next conditional-steering target for Qwen 2.5 3B, but it is not
+  counted until the submitted job finishes successfully.
+
+### [2026-05-27 17:40] - core_claim
+- Audited the inherited workspace and kept the active milestone at `core_claim`
+  until the conditional target has a real score artifact.
+- Fixed conditional steering to select CAST/K-CAST signs separately at each
+  intervention layer, matching the upstream hook-level procedure more closely.
+- Updated prediction artifacts to carry experiment metadata for reusable
+  evaluation routing.
+
+### [2026-05-27 17:57] - secondary_claims
+- Job `368947db-bf2` completed the audited Qwen 2.5 3B conditional-steering
+  experiment on 800 balanced test examples.
+- CAST improved Acc/CE from 8.91 to 15.11 by reducing content effect from 9.92
+  to 5.75 while keeping accuracy high.
+- K-CAST improved Acc/CE to 22.03, with 93.62 accuracy and 4.25 content effect,
+  supporting the paper's secondary conditional-steering claim.
+- `python validate.py --compare` passes with all three packaged experiments.
+
+</details>
+
 
 ---
 
 # Reproduction Milestones
 
-**Current: core_claim**
+**Current: secondary_claims**
 
 ## Stop Justification
-- Completed at milestone `core_claim`.
+- Completed at milestone `secondary_claims`.

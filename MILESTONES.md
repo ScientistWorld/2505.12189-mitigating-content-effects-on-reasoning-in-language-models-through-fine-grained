@@ -28,7 +28,4 @@
 - `python validate.py --compare` passes with all three packaged experiments.
 
 ## Stop Justification
-- Packaged reproduction now covers the core static-steering claim, an additional
-  few-shot setting, and the conditional CAST/K-CAST claim. Remaining paper
-  coverage would require broader model-family and side-effect sweeps beyond the
-  current compact gym.
+- Completed at milestone `secondary_claims`.
