@@ -2,8 +2,8 @@
 # Once you set action to 'done', STOP immediately.
 # Do NOT sleep, poll, or wait. The system reads this file
 # only after your turn ends.
-action: pending
+action: done
 gpus: 0
 test: false
 milestone: secondary_claims
-notes: ""
+notes: "Improvements: canonical label/category validation, duplicate-row rejection, added bounded and stratified anti-shortcut metrics, completed DESIGN_NOTES.md. Notes: Python evaluators not run per design-only constraint; runner should verify new metrics on existing artifacts."
