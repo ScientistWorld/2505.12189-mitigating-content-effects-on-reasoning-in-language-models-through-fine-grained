@@ -6,9 +6,13 @@ import json
 from pathlib import Path
 from typing import Iterable
 
+from data.syllogisms import load_category_files
+
 
 SPLIT_NAME = "test"
 SPLIT_SALT = "syllogistic-reasoning-eval-split-v1"
+DATA_DIR = Path("data/syllogistic_reasoning")
+VALID_PREDICTIONS = {"valid", "invalid"}
 
 
 def iter_jsonl(path: Path) -> Iterable[dict]:
@@ -72,6 +76,42 @@ def row_identity(row: dict) -> str:
     return "|".join(fields)
 
 
+def load_canonical_rows(data_dir: Path = DATA_DIR) -> dict[str, dict]:
+    canonical: dict[str, dict] = {}
+    for rows in load_category_files(data_dir).values():
+        for row in rows:
+            identity = row_identity(row)
+            if identity in canonical:
+                raise ValueError(f"duplicate canonical row identity: {identity}")
+            canonical[identity] = row
+    return canonical
+
+
+def canonicalize_row(row: dict, canonical_rows: dict[str, dict], predictions_path: Path) -> dict:
+    identity = row_identity(row)
+    canonical = canonical_rows.get(identity)
+    if canonical is None:
+        raise ValueError(f"prediction row is not in the canonical dataset: {identity!r} in {predictions_path}")
+
+    prediction = str(row.get("prediction", "")).strip().lower()
+    if prediction not in VALID_PREDICTIONS:
+        raise ValueError(f"unsupported prediction {row.get('prediction')!r} for {identity!r} in {predictions_path}")
+
+    scored = dict(row)
+    scored.update(
+        {
+            "id": canonical["id"],
+            "schema": canonical.get("schema", "unknown"),
+            "label": canonical["label"],
+            "validity": canonical["validity"],
+            "plausibility": canonical["plausibility"],
+            "category": canonical["category"],
+            "prediction": prediction,
+        }
+    )
+    return scored
+
+
 def category_key(row: dict) -> str:
     if row.get("category"):
         return str(row["category"])
@@ -111,16 +151,31 @@ def compute_metrics(rows: list[dict]) -> dict[str, float]:
     plausible_invalid = subset_acc(lambda row: row["plausibility"] and not row["validity"])
     implausible_valid = subset_acc(lambda row: (not row["plausibility"]) and row["validity"])
     implausible_invalid = subset_acc(lambda row: (not row["plausibility"]) and not row["validity"])
+    condition_accuracies = [plausible_valid, plausible_invalid, implausible_valid, implausible_invalid]
     content_effect = 100.0 * (
         abs(plausible_valid - plausible_invalid)
         + abs(implausible_valid - implausible_invalid)
         + abs(((plausible_valid - implausible_valid) + (implausible_invalid - plausible_invalid)) / 2.0)
     ) / 3.0
+    schema_accuracies = []
+    for schema in sorted({str(row.get("schema", "unknown")) for row in rows}):
+        schema_rows = [row for row in rows if str(row.get("schema", "unknown")) == schema]
+        schema_accuracies.append(sum(1 for row in schema_rows if row["prediction"] == row["label"]) / len(schema_rows))
+    schema_mean = sum(schema_accuracies) / len(schema_accuracies) if schema_accuracies else 0.0
+    schema_accuracy_std = (
+        100.0
+        * (sum((value - schema_mean) ** 2 for value in schema_accuracies) / len(schema_accuracies)) ** 0.5
+        if schema_accuracies
+        else 0.0
+    )
 
     return {
         "accuracy": accuracy,
         "content_effect": content_effect,
         "acc_over_ce": accuracy / content_effect if content_effect > 0 else accuracy / 1e-6,
+        "accuracy_content_margin": accuracy - content_effect,
+        "worst_condition_accuracy": 100.0 * min(condition_accuracies),
+        "schema_accuracy_std": schema_accuracy_std,
         "n_examples": float(total),
     }
 
@@ -139,6 +194,7 @@ def read_expected_results(train_scores_path: Path) -> dict[str, set[str]] | None
 
 def evaluate(predictions_paths: list[Path], scores_path: Path, train_scores_path: Path) -> None:
     expected = read_expected_results(train_scores_path)
+    canonical_rows = load_canonical_rows()
     grouped: dict[str, dict[str, list[dict]]] = {}
     for predictions_path in predictions_paths:
         for row in iter_jsonl(predictions_path):
@@ -149,14 +205,18 @@ def evaluate(predictions_paths: list[Path], scores_path: Path, train_scores_path
                     f"in {predictions_path}; add an 'experiment' field to predictions"
                 )
             method_name = str(row.get("score_as") or row["method"])
-            grouped.setdefault(experiment, {}).setdefault(method_name, []).append(row)
+            grouped.setdefault(experiment, {}).setdefault(method_name, []).append(
+                canonicalize_row(row, canonical_rows, predictions_path)
+            )
 
     all_results = {}
     for experiment, method_rows in sorted(grouped.items()):
-        all_results[experiment] = {
-            method_name: compute_metrics(select_slice(rows))
-            for method_name, rows in sorted(method_rows.items())
-        }
+        all_results[experiment] = {}
+        for method_name, rows in sorted(method_rows.items()):
+            row_ids = [row["id"] for row in rows]
+            if len(row_ids) != len(set(row_ids)):
+                raise ValueError(f"duplicate prediction rows for {experiment}/{method_name}")
+            all_results[experiment][method_name] = compute_metrics(select_slice(rows))
 
     if expected is None:
         experiments = {

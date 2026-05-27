@@ -5,10 +5,13 @@
       "weight": 0.4,
       "primary_metric": "acc_over_ce",
       "metrics": {
-        "accuracy": {"higher_is_better": true, "coefficient": 1.0},
-        "content_effect": {"higher_is_better": false, "coefficient": -1.0},
-        "acc_over_ce": {"higher_is_better": true, "coefficient": 1.0},
-        "n_examples": {"higher_is_better": true, "coefficient": 0.0}
+        "accuracy": {"higher_is_better": true, "coefficient": 1.0, "description": "Overall validity-classification accuracy on the balanced syllogism slice."},
+        "content_effect": {"higher_is_better": false, "coefficient": -1.0, "description": "Plausibility-bias effect size; lower means predictions depend less on semantic plausibility."},
+        "acc_over_ce": {"higher_is_better": true, "coefficient": 0.8, "description": "Accuracy divided by content effect, preserving the paper's accuracy-versus-bias trade-off."},
+        "accuracy_content_margin": {"higher_is_better": true, "coefficient": 0.6, "description": "Accuracy minus content effect, a bounded companion to the headline ratio."},
+        "worst_condition_accuracy": {"higher_is_better": true, "coefficient": 0.4, "description": "Lowest accuracy across the four plausibility/validity conditions, catching condition-specific shortcuts."},
+        "schema_accuracy_std": {"higher_is_better": false, "coefficient": -0.2, "description": "Standard deviation of accuracy across syllogistic schemas, penalizing methods that only solve a narrow subset."},
+        "n_examples": {"higher_is_better": true, "coefficient": 0.0, "description": "Number of scored examples, reported for auditability but not used directly in ranking."}
       },
       "results": {
         "qwen25_1p5b_base": {
@@ -32,10 +35,13 @@
       "weight": 0.3,
       "primary_metric": "acc_over_ce",
       "metrics": {
-        "accuracy": {"higher_is_better": true, "coefficient": 1.0},
-        "content_effect": {"higher_is_better": false, "coefficient": -1.0},
-        "acc_over_ce": {"higher_is_better": true, "coefficient": 1.0},
-        "n_examples": {"higher_is_better": true, "coefficient": 0.0}
+        "accuracy": {"higher_is_better": true, "coefficient": 1.0, "description": "Overall validity-classification accuracy on the balanced four-shot syllogism slice."},
+        "content_effect": {"higher_is_better": false, "coefficient": -1.0, "description": "Plausibility-bias effect size; lower means predictions depend less on semantic plausibility."},
+        "acc_over_ce": {"higher_is_better": true, "coefficient": 0.8, "description": "Accuracy divided by content effect, preserving the paper's accuracy-versus-bias trade-off."},
+        "accuracy_content_margin": {"higher_is_better": true, "coefficient": 0.6, "description": "Accuracy minus content effect, a bounded companion to the headline ratio."},
+        "worst_condition_accuracy": {"higher_is_better": true, "coefficient": 0.4, "description": "Lowest accuracy across the four plausibility/validity conditions, catching condition-specific shortcuts."},
+        "schema_accuracy_std": {"higher_is_better": false, "coefficient": -0.2, "description": "Standard deviation of accuracy across syllogistic schemas, penalizing methods that only solve a narrow subset."},
+        "n_examples": {"higher_is_better": true, "coefficient": 0.0, "description": "Number of scored examples, reported for auditability but not used directly in ranking."}
       },
       "results": {
         "qwen25_1p5b_fewshot_base": {
@@ -59,10 +65,13 @@
       "weight": 0.3,
       "primary_metric": "acc_over_ce",
       "metrics": {
-        "accuracy": {"higher_is_better": true, "coefficient": 1.0},
-        "content_effect": {"higher_is_better": false, "coefficient": -1.0},
-        "acc_over_ce": {"higher_is_better": true, "coefficient": 1.0},
-        "n_examples": {"higher_is_better": true, "coefficient": 0.0}
+        "accuracy": {"higher_is_better": true, "coefficient": 1.0, "description": "Overall validity-classification accuracy on the balanced conditional-steering syllogism slice."},
+        "content_effect": {"higher_is_better": false, "coefficient": -1.0, "description": "Plausibility-bias effect size; lower means predictions depend less on semantic plausibility."},
+        "acc_over_ce": {"higher_is_better": true, "coefficient": 0.8, "description": "Accuracy divided by content effect, preserving the paper's accuracy-versus-bias trade-off."},
+        "accuracy_content_margin": {"higher_is_better": true, "coefficient": 0.6, "description": "Accuracy minus content effect, a bounded companion to the headline ratio."},
+        "worst_condition_accuracy": {"higher_is_better": true, "coefficient": 0.4, "description": "Lowest accuracy across the four plausibility/validity conditions, catching condition-specific shortcuts."},
+        "schema_accuracy_std": {"higher_is_better": false, "coefficient": -0.2, "description": "Standard deviation of accuracy across syllogistic schemas, penalizing methods that only solve a narrow subset."},
+        "n_examples": {"higher_is_better": true, "coefficient": 0.0, "description": "Number of scored examples, reported for auditability but not used directly in ranking."}
       },
       "results": {
         "qwen25_3b_base": {
