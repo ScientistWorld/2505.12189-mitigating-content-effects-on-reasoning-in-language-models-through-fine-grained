@@ -57,10 +57,12 @@ fine-grained conditional steering procedure: valid-looking inputs receive the
 negative steering sign and invalid-looking inputs receive the positive steering
 sign.
 
-This reproduction uses the paper's released syllogism data and a locally cached
-Qwen 2.5 1.5B Instruct model, one of the model families and sizes reported in
-the paper. The first job uses a balanced subset for budget reasons while keeping
-the activation-collection, CAA, and K-CAST computations unchanged.
+This reproduction uses the paper's released syllogism data and locally cached
+Qwen 2.5 Instruct models, one of the model families reported in the paper. The
+packaged zero-shot and few-shot 1.5B settings use 2,400-example test slices as
+reported in the paper, while the 3B conditional setting uses an 800-example
+balanced slice for budget reasons. In each case the activation collection, CAA,
+CAST, and K-CAST computations are preserved.
 
 ---
 
@@ -72,12 +74,14 @@ Each row must identify the example and include at least:
 
 - `method`: name of the submitted system or variant.
 - `prediction`: normalized label, either `valid` or `invalid`.
-- `label`: gold formal-validity label, if available in the artifact.
+- `label`: gold formal-validity label.
 - `validity`: boolean gold validity metadata.
 - `plausibility`: boolean content-plausibility metadata.
 
-The evaluator canonicalizes examples against the provided dataset metadata, so
-additional method-specific fields are ignored. The standard command is:
+The top-level evaluator trusts the labels and metadata in the artifact and
+ignores additional method-specific fields. The train/test evaluators additionally
+cross-check rows against the provided dataset metadata before scoring. The
+standard command is:
 
 ```bash
 bash scripts/evaluate.sh <predictions.jsonl> [...]
@@ -400,6 +404,47 @@ metric (`accuracy`) and the constraint metrics (`content_effect`,
 - K-CAST improved Acc/CE to 22.03, with 93.62 accuracy and 4.25 content effect,
   supporting the paper's secondary conditional-steering claim.
 - `python validate.py --compare` passes with all three packaged experiments.
+
+</details>
+
+### Iteration 9: gpt-5.5 (verifier)
+- **Milestone**: `secondary_claims` | **Status**: done
+- **Working time**: 6m | **GPU**: 0.0h
+- **Jobs**: 8 total (7 completed, 1 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-05-27 16:34] - core_claim_plus
+- Existing zero-shot and four-shot Qwen 2.5 1.5B runs reproduce the core
+  accuracy/content-effect trade-off.
+- Added the next conditional-steering target for Qwen 2.5 3B, but it is not
+  counted until the submitted job finishes successfully.
+
+### [2026-05-27 17:40] - core_claim
+- Audited the inherited workspace and kept the active milestone at `core_claim`
+  until the conditional target has a real score artifact.
+- Fixed conditional steering to select CAST/K-CAST signs separately at each
+  intervention layer, matching the upstream hook-level procedure more closely.
+- Updated prediction artifacts to carry experiment metadata for reusable
+  evaluation routing.
+
+### [2026-05-27 17:57] - secondary_claims
+- Job `368947db-bf2` completed the audited Qwen 2.5 3B conditional-steering
+  experiment on 800 balanced test examples.
+- CAST improved Acc/CE from 8.91 to 15.11 by reducing content effect from 9.92
+  to 5.75 while keeping accuracy high.
+- K-CAST improved Acc/CE to 22.03, with 93.62 accuracy and 4.25 content effect,
+  supporting the paper's secondary conditional-steering claim.
+- `python validate.py --compare` passes with all three packaged experiments.
+
+### [2026-05-27 18:00] - secondary_claims
+- Final verification kept the milestone at `secondary_claims`.
+- Confirmed method/problem separation, scoring weights and coefficients, train
+  and test split independence, standalone evaluation scripts, and verified
+  download URLs.
+- Corrected minor documentation drift in `briefing/evaluation.md` and
+  `briefing/method.md`.
 
 </details>
 
