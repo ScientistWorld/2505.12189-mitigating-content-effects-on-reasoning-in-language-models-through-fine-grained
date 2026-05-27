@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: core_claim**
+**Current: core_claim_plus**
 
 <!-- Milestone levels (update "Current" above as you progress):
   none             — just started, no meaningful progress yet
@@ -33,5 +33,13 @@
 - CAA at alpha 0.3 improved to 82.29 accuracy and 22.92 content effect; K-CAST
   improved to 88.54 accuracy and 14.58 content effect.
 
+### [2026-05-27 15:52] - core_claim_plus
+- Completed job `2e1a1a07-a0e` with a larger balanced subset: 160 training and
+  240 test examples.
+- The base model scored 75.83 accuracy, 37.22 content effect, and 2.04
+  accuracy/content-effect ratio.
+- CAA at alpha 0.3 improved to 78.75 accuracy and 29.17 content effect; K-CAST
+  improved to 81.25 accuracy and 26.94 content effect.
+
 ## Stop Justification
-- Not stopped; a larger subset run is being submitted to test robustness.
+- Not stopped; a paper-scale 2,400-example test run is being submitted.

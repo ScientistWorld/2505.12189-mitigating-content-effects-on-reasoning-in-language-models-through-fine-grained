@@ -28,12 +28,24 @@ This supports the core claim at smoke scale: activation steering improves
 formal-validity accuracy and reduces content sensitivity relative to the
 unmodified model.
 
+Job `2e1a1a07-a0e` expanded the same method to 160 training and 240 test
+examples:
+
+| Method | Accuracy | Content effect | Accuracy / CE | Test examples |
+|---|---:|---:|---:|---:|
+| Qwen 2.5 1.5B base | 75.83 | 37.22 | 2.04 | 240 |
+| CAA alpha 0.3 | 78.75 | 29.17 | 2.70 | 240 |
+| K-CAST best tested alpha | 81.25 | 26.94 | 3.02 | 240 |
+
+The larger subset confirms the direction of the core claim and updates
+`scoring/scores.json`.
+
 ## Remaining
 
 - Run the GPU job and inspect `scoring/scores.json`.
-- Run a larger balanced subset to test whether the core effect holds beyond the
-  smoke configuration.
-- Expand toward the paper's full 2,400-example test split if budget allows.
+- Run the paper-scale 2,400-example test split for Qwen 2.5 1.5B.
+- If the full-scale run still leaves budget, add another model size or layer
+  scope ablation.
 
 ## Issues
 

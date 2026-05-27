@@ -30,5 +30,5 @@
 action: submit
 gpus: 1
 test: false
-milestone: core_claim
-notes: "Scale the Qwen2.5-1.5B CAA/K-CAST reproduction to 160 train and 240 test examples to check robustness beyond the smoke run."
+milestone: core_claim_plus
+notes: "Run the Qwen2.5-1.5B CAA/K-CAST reproduction at paper test scale: 2400 train and 2400 test examples."
