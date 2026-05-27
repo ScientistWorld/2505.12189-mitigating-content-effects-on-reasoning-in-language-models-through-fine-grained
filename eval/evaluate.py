@@ -35,10 +35,11 @@ def compute_metrics(rows: list[dict]) -> dict[str, float]:
     }
 
 
-def evaluate(predictions_path: Path, scores_path: Path) -> None:
+def evaluate(predictions_paths: list[Path], scores_path: Path) -> None:
     grouped: dict[str, list[dict]] = {}
-    for row in iter_jsonl(predictions_path):
-        grouped.setdefault(row["method"], []).append(row)
+    for predictions_path in predictions_paths:
+        for row in iter_jsonl(predictions_path):
+            grouped.setdefault(row["method"], []).append(row)
 
     all_metrics = {method: compute_metrics(rows) for method, rows in sorted(grouped.items())}
 
@@ -48,14 +49,27 @@ def evaluate(predictions_path: Path, scores_path: Path) -> None:
             return None
         return max(candidates.items(), key=lambda item: item[1]["acc_over_ce"])
 
-    results = {}
+    zero_results = {}
     if "qwen25_1p5b_base" in all_metrics:
-        results["qwen25_1p5b_base"] = all_metrics["qwen25_1p5b_base"]
+        zero_results["qwen25_1p5b_base"] = all_metrics["qwen25_1p5b_base"]
 
     if "qwen25_1p5b_caa_alpha_0p3" in all_metrics:
-        results["qwen25_1p5b_caa_alpha_0p3"] = all_metrics["qwen25_1p5b_caa_alpha_0p3"]
+        zero_results["qwen25_1p5b_caa_alpha_0p3"] = all_metrics["qwen25_1p5b_caa_alpha_0p3"]
 
-    scores = {"experiments": {"qwen25_1p5b_syllogism_zero_shot": {"results": results}}}
+    fewshot_results = {}
+    if "qwen25_1p5b_fewshot_base" in all_metrics:
+        fewshot_results["qwen25_1p5b_fewshot_base"] = all_metrics["qwen25_1p5b_fewshot_base"]
+    if "qwen25_1p5b_fewshot_caa_alpha_m1p2" in all_metrics:
+        fewshot_results["qwen25_1p5b_fewshot_caa_alpha_m1p2"] = all_metrics[
+            "qwen25_1p5b_fewshot_caa_alpha_m1p2"
+        ]
+
+    experiments = {}
+    if zero_results:
+        experiments["qwen25_1p5b_syllogism_zero_shot"] = {"results": zero_results}
+    if fewshot_results:
+        experiments["qwen25_1p5b_syllogism_few_shot"] = {"results": fewshot_results}
+    scores = {"experiments": experiments}
 
     scores_path.parent.mkdir(parents=True, exist_ok=True)
     with scores_path.open("w", encoding="utf-8") as handle:
@@ -64,7 +78,12 @@ def evaluate(predictions_path: Path, scores_path: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--predictions", type=Path, default=Path("outputs/kcast_qwen25_1p5b/predictions.jsonl"))
+    parser.add_argument(
+        "--predictions",
+        type=Path,
+        nargs="+",
+        default=[Path("outputs/kcast_qwen25_1p5b/predictions.jsonl")],
+    )
     parser.add_argument("--scores", type=Path, default=Path("scoring/scores.json"))
     args = parser.parse_args()
     evaluate(args.predictions, args.scores)

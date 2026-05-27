@@ -1,8 +1,8 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: done
+action: submit
 gpus: 1
 test: false
 milestone: core_claim
-notes: "Core claim reproduced on Qwen 2.5 1.5B zero-shot syllogisms: CAA improves accuracy and reduces content effect versus the unsteered model; validation passes and the environment is packaged."
+notes: "Run the added Qwen 2.5 1.5B few-shot CAA setting with the existing model/data, then evaluate zero-shot and few-shot artifacts together to test core_claim_plus."

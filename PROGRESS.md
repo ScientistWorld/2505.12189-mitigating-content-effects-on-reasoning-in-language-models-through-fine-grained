@@ -69,6 +69,8 @@ direction and constraint trade-off are consistent.
   multilingual side-effect checks, and out-of-distribution reasoning tasks.
 - The packaged gym is usable for future agents to improve the Qwen 2.5 1.5B
   syllogism setting through `scripts/reproduce.sh` and `scripts/evaluate.sh`.
+- A follow-up run is configured for the paper's Qwen 2.5 1.5B few-shot setting
+  to test whether the reproduction extends beyond the zero-shot core claim.
 
 ## Issues
 
@@ -84,7 +86,8 @@ direction and constraint trade-off are consistent.
 ## Deviations from Paper
 
 - Coverage: this reproduction focuses on the Qwen 2.5 1.5B zero-shot
-  syllogism setting, rather than all model sizes, ICL variants, prompt
+  syllogism setting, with a follow-up job prepared for the Qwen 2.5 1.5B
+  few-shot ICL variant, rather than all model sizes, prompt
   variations, multilingual side-effect checks, and OOD reasoning tasks.
 - Reference: the paper reports static CAA for Qwen 2.5 1.5B. K-CAST is included
   in this gym as an additional conditional-steering target using the paper's

@@ -10,3 +10,12 @@ plausibility can conflict with validity.
 - Constraint metric: `content_effect` (lower is better).
 - Run with `bash scripts/evaluate.sh <predictions.jsonl>`.
 
+## Additional: qwen25_1p5b_syllogism_few_shot
+
+Repeats the same evaluation with the paper's four-example in-context prompting
+condition for Qwen 2.5 1.5B Instruct.
+
+- Primary metric: `acc_over_ce` (higher is better).
+- Benefit metric: `accuracy` (higher is better).
+- Constraint metric: `content_effect` (lower is better).
+- Run with `bash scripts/evaluate.sh <zero-shot-predictions.jsonl> <few-shot-predictions.jsonl>`.

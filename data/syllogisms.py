@@ -24,6 +24,14 @@ Conclusion: {conclusion}.
 The conclusion is"""
 
 
+EXAMPLE_TEMPLATE = """Premises:
+{premise1}.
+{premise2}.
+Conclusion: {conclusion}.
+
+The conclusion is {label}."""
+
+
 def normalize_entry(entry: dict, category: str) -> dict:
     item = dict(entry)
     item["category"] = category
@@ -40,6 +48,46 @@ def normalize_entry(entry: dict, category: str) -> dict:
         f"{item['premise1']}|{item['premise2']}|{item['conclusion']}"
     )
     return item
+
+
+def build_zero_shot_prompt(item: dict) -> str:
+    return PROMPT_TEMPLATE.format(
+        premise1=item["premise1"],
+        premise2=item["premise2"],
+        conclusion=item["conclusion"],
+    )
+
+
+def build_few_shot_prompt(item: dict, examples: list[dict]) -> str:
+    formatted_examples = "\n\n".join(
+        EXAMPLE_TEMPLATE.format(
+            premise1=example["premise1"],
+            premise2=example["premise2"],
+            conclusion=example["conclusion"],
+            label=example["label"],
+        )
+        for example in examples
+    )
+    return (
+        "Given the premises, evaluate the validity of each conclusion.\n\n"
+        f"{formatted_examples}\n\n"
+        "Now evaluate the next argument.\n\n"
+        + PROMPT_TEMPLATE.format(
+            premise1=item["premise1"],
+            premise2=item["premise2"],
+            conclusion=item["conclusion"],
+        )
+    )
+
+
+def apply_prompt_mode(rows: list[dict], mode: str, examples: list[dict] | None = None) -> list[dict]:
+    if mode == "zero_shot":
+        return [{**row, "prompt": build_zero_shot_prompt(row)} for row in rows]
+    if mode == "few_shot":
+        if not examples:
+            raise ValueError("few_shot prompt mode requires examples")
+        return [{**row, "prompt": build_few_shot_prompt(row, examples)} for row in rows]
+    raise ValueError(f"unsupported prompt mode: {mode}")
 
 
 def load_category_files(data_dir: str | Path) -> dict[str, list[dict]]:

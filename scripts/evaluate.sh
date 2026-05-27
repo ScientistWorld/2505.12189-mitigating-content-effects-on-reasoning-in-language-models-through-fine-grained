@@ -26,5 +26,7 @@ cd /home/user
 
 mkdir -p scoring
 
-PREDICTIONS="${1:-outputs/kcast_qwen25_1p5b/predictions.jsonl}"
-python -m eval.evaluate --predictions "$PREDICTIONS" --scores scoring/scores.json
+if [ "$#" -eq 0 ]; then
+  set -- outputs/kcast_qwen25_1p5b/predictions.jsonl
+fi
+python -m eval.evaluate --predictions "$@" --scores scoring/scores.json

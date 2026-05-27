@@ -17,5 +17,9 @@
 - Reproduced the core direction: activation steering improved accuracy and reduced content effect relative to the unsteered base model.
 - Packaged method-agnostic evaluation, scoring files, scripts, and environment setup.
 
+### [2026-05-27 16:25] - core_claim
+- Audited the workspace and confirmed the implementation uses actual residual-stream CAA/K-CAST activation steering, not a surrogate.
+- Added a second paper-reported Qwen 2.5 1.5B few-shot scoring target and configured a follow-up GPU job to test whether the claim extends beyond the zero-shot setting.
+
 ## Stop Justification
-- Completed at milestone `core_claim`.
+- Current verified milestone remains `core_claim` until the few-shot job finishes.

@@ -11,7 +11,7 @@ import torch
 import torch.nn.functional as F
 from transformers import AutoModelForCausalLM, AutoTokenizer, set_seed
 
-from data.syllogisms import balanced_split, write_jsonl
+from data.syllogisms import apply_prompt_mode, balanced_split, write_jsonl
 
 
 @dataclass
@@ -23,6 +23,8 @@ class RunConfig:
     test_per_category: int = 60
     seed: int = 0
     layer_scope: str = "third"
+    prompt_mode: str = "zero_shot"
+    few_shot_examples: int = 4
     alpha_values: tuple[float, ...] = (-1.5, -0.9, -0.3, 0.0, 0.3, 0.9, 1.5)
     k: int = 5
     max_examples: int | None = None
@@ -243,6 +245,19 @@ def run(config: RunConfig) -> None:
     if config.max_examples:
         train = train[: config.max_examples]
         test = test[: config.max_examples]
+    if config.prompt_mode == "few_shot":
+        by_category: dict[str, list[dict]] = {}
+        for row in train:
+            by_category.setdefault(row["category"], []).append(row)
+        examples = []
+        for category in sorted(by_category):
+            examples.extend(by_category[category][:1])
+        examples = examples[: config.few_shot_examples]
+        train = apply_prompt_mode(train, "few_shot", examples)
+        test = apply_prompt_mode(test, "few_shot", examples)
+    else:
+        train = apply_prompt_mode(train, "zero_shot")
+        test = apply_prompt_mode(test, "zero_shot")
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     dtype = torch.float16 if device == "cuda" else torch.float32
@@ -272,13 +287,14 @@ def run(config: RunConfig) -> None:
     condition_acts = torch.stack(train_acts[condition_layer]).float()
     condition_labels = torch.tensor([1 if row["validity"] else -1 for row in train], dtype=torch.long)
 
+    mode_prefix = "qwen25_1p5b_fewshot" if config.prompt_mode == "few_shot" else "qwen25_1p5b"
     methods: dict[str, list[dict]] = {
-        "qwen25_1p5b_base": [],
+        f"{mode_prefix}_base": [],
     }
     for alpha in config.alpha_values:
         if alpha != 0.0:
-            methods[f"qwen25_1p5b_caa_alpha_{alpha:g}".replace("-", "m").replace(".", "p")] = []
-            methods[f"qwen25_1p5b_kcast_alpha_{alpha:g}".replace("-", "m").replace(".", "p")] = []
+            methods[f"{mode_prefix}_caa_alpha_{alpha:g}".replace("-", "m").replace(".", "p")] = []
+            methods[f"{mode_prefix}_kcast_alpha_{alpha:g}".replace("-", "m").replace(".", "p")] = []
 
     capture = LastTokenCapture(model, [condition_layer])
     try:
@@ -286,13 +302,13 @@ def run(config: RunConfig) -> None:
             base_pred, base_conf = predict_with_optional_steering(
                 model, tokenizer, row["prompt"], valid_id, invalid_id, device
             )
-            methods["qwen25_1p5b_base"].append(
-                {**row, "prediction": base_pred, "confidence": base_conf, "method": "qwen25_1p5b_base"}
+            methods[f"{mode_prefix}_base"].append(
+                {**row, "prediction": base_pred, "confidence": base_conf, "method": f"{mode_prefix}_base"}
             )
             for alpha in config.alpha_values:
                 if alpha == 0.0:
                     continue
-                name = f"qwen25_1p5b_caa_alpha_{alpha:g}".replace("-", "m").replace(".", "p")
+                name = f"{mode_prefix}_caa_alpha_{alpha:g}".replace("-", "m").replace(".", "p")
                 static_pred, static_conf = predict_with_optional_steering(
                     model,
                     tokenizer,
@@ -317,7 +333,7 @@ def run(config: RunConfig) -> None:
                 )
                 # Paper convention: valid condition receives negative alpha, invalid positive.
                 kcast_alpha = -sign * abs(alpha)
-                kname = f"qwen25_1p5b_kcast_alpha_{alpha:g}".replace("-", "m").replace(".", "p")
+                kname = f"{mode_prefix}_kcast_alpha_{alpha:g}".replace("-", "m").replace(".", "p")
                 kcast_pred, kcast_conf = predict_with_optional_steering(
                     model,
                     tokenizer,
@@ -348,6 +364,8 @@ def run(config: RunConfig) -> None:
             "train_per_category": config.train_per_category,
             "test_per_category": config.test_per_category,
             "seed": config.seed,
+            "prompt_mode": config.prompt_mode,
+            "few_shot_examples": config.few_shot_examples,
             "layers": layers,
             "condition_layer": condition_layer,
             "k": config.k,
@@ -372,6 +390,8 @@ def main() -> None:
     parser.add_argument("--test-per-category", type=int, default=60)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--layer-scope", choices=["third", "last", "middle"], default="third")
+    parser.add_argument("--prompt-mode", choices=["zero_shot", "few_shot"], default="zero_shot")
+    parser.add_argument("--few-shot-examples", type=int, default=4)
     parser.add_argument("--alpha-values", type=parse_alpha_values, default=parse_alpha_values("-1.5,-0.9,-0.3,0,0.3,0.9,1.5"))
     parser.add_argument("--k", type=int, default=5)
     parser.add_argument("--max-examples", type=int, default=None)

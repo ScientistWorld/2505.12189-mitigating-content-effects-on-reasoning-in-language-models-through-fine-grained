@@ -8,3 +8,9 @@ intervened variants on a balanced mix of plausible valid, plausible invalid,
 implausible valid, and implausible invalid arguments. The key result is not just
 higher accuracy, but higher accuracy with lower content effect.
 
+## qwen25_1p5b_syllogism_few_shot
+
+This experiment tests the same plausibility-conflict reasoning task when the
+model receives four labeled examples in the prompt. It checks whether the
+intervention still improves the accuracy/content-effect trade-off when an
+in-context learning signal is present.
