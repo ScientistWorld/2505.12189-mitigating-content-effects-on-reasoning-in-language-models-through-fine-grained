@@ -6,4 +6,4 @@ action: done
 gpus: 0
 test: false
 milestone: secondary_claims
-notes: "Final verification passed; method-agnostic docs and evaluator score-surface checks were tightened."
+notes: "Final verification passed at secondary_claims; generated jobs/cache/trajectory artifacts were removed from tracking."
