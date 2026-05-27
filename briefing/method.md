@@ -26,7 +26,9 @@ fine-grained conditional steering procedure: valid-looking inputs receive the
 negative steering sign and invalid-looking inputs receive the positive steering
 sign.
 
-This reproduction uses the paper's released syllogism data and a locally cached
-Qwen 2.5 1.5B Instruct model, one of the model families and sizes reported in
-the paper. The first job uses a balanced subset for budget reasons while keeping
-the activation-collection, CAA, and K-CAST computations unchanged.
+This reproduction uses the paper's released syllogism data and locally cached
+Qwen 2.5 Instruct models, one of the model families reported in the paper. The
+packaged zero-shot and few-shot 1.5B settings use 2,400-example test slices as
+reported in the paper, while the 3B conditional setting uses an 800-example
+balanced slice for budget reasons. In each case the activation collection, CAA,
+CAST, and K-CAST computations are preserved.

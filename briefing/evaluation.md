@@ -6,12 +6,14 @@ Each row must identify the example and include at least:
 
 - `method`: name of the submitted system or variant.
 - `prediction`: normalized label, either `valid` or `invalid`.
-- `label`: gold formal-validity label, if available in the artifact.
+- `label`: gold formal-validity label.
 - `validity`: boolean gold validity metadata.
 - `plausibility`: boolean content-plausibility metadata.
 
-The evaluator canonicalizes examples against the provided dataset metadata, so
-additional method-specific fields are ignored. The standard command is:
+The top-level evaluator trusts the labels and metadata in the artifact and
+ignores additional method-specific fields. The train/test evaluators additionally
+cross-check rows against the provided dataset metadata before scoring. The
+standard command is:
 
 ```bash
 bash scripts/evaluate.sh <predictions.jsonl> [...]

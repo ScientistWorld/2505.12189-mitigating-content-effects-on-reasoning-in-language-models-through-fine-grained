@@ -27,5 +27,13 @@
   supporting the paper's secondary conditional-steering claim.
 - `python validate.py --compare` passes with all three packaged experiments.
 
+### [2026-05-27 18:00] - secondary_claims
+- Final verification kept the milestone at `secondary_claims`.
+- Confirmed method/problem separation, scoring weights and coefficients, train
+  and test split independence, standalone evaluation scripts, and verified
+  download URLs.
+- Corrected minor documentation drift in `briefing/evaluation.md` and
+  `briefing/method.md`.
+
 ## Stop Justification
 - Completed at milestone `secondary_claims`.

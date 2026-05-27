@@ -6,4 +6,4 @@ action: done
 gpus: 0
 test: false
 milestone: secondary_claims
-notes: "Final verification passed at secondary_claims; generated jobs/cache/trajectory artifacts were removed from tracking."
+notes: "Final verification passed at secondary_claims; docs, scoring, downloads, and train/test evaluators are gym-ready."
