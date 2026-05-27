@@ -1,8 +1,8 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: done
+action: pending
 gpus: 1
 test: false
-milestone: core_claim_plus
-notes: "Zero-shot and few-shot Qwen 2.5 1.5B CAA settings both reproduced the paper's direction; combined scoring validates, so the workspace is complete at core_claim_plus."
+milestone: core_claim
+notes: ""
