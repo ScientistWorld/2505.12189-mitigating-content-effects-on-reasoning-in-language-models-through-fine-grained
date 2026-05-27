@@ -6,6 +6,8 @@ including `method`, `label`, `prediction`, `validity`, and `plausibility`.
 
 The main experiment is zero-shot syllogistic reasoning with Qwen 2.5 1.5B
 Instruct on a balanced subset of the paper's released syllogism dataset.
+Additional packaged targets cover the same model with four in-context examples
+and a Qwen 2.5 3B conditional-steering setting.
 
 Metrics:
 
@@ -21,4 +23,3 @@ Metrics:
 The core claim is supported when activation steering improves `acc_over_ce`
 over the unsteered model, ideally by increasing accuracy and reducing
 `content_effect`.
-

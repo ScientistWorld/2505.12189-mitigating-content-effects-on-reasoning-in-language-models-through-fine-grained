@@ -80,23 +80,64 @@ class LastTokenCapture:
 
 
 class ActivationAdder:
-    def __init__(self, model, vectors: dict[int, torch.Tensor], alpha_by_layer: dict[int, float]):
+    def __init__(
+        self,
+        model,
+        vectors: dict[int, torch.Tensor],
+        alpha_by_layer: dict[int, float],
+        conditional_mode: str | None = None,
+        valid_condition_vectors: dict[int, torch.Tensor] | None = None,
+        invalid_condition_vectors: dict[int, torch.Tensor] | None = None,
+        condition_activations: dict[int, torch.Tensor] | None = None,
+        condition_labels: torch.Tensor | None = None,
+        k: int = 5,
+    ):
+        self.conditional_mode = conditional_mode
+        self.valid_condition_vectors = valid_condition_vectors or {}
+        self.invalid_condition_vectors = invalid_condition_vectors or {}
+        self.condition_activations = condition_activations or {}
+        self.condition_labels = condition_labels
+        self.k = k
         self.handles = []
         for layer_idx, vector in vectors.items():
             if alpha_by_layer.get(layer_idx, 0.0) == 0.0:
                 continue
             module = model.model.layers[layer_idx]
             self.handles.append(
-                module.register_forward_hook(self._make_hook(vector, float(alpha_by_layer[layer_idx])))
+                module.register_forward_hook(self._make_hook(layer_idx, vector, float(alpha_by_layer[layer_idx])))
             )
 
-    @staticmethod
-    def _make_hook(vector: torch.Tensor, alpha: float):
+    def _effective_alpha(self, layer_idx: int, activation: torch.Tensor, alpha: float) -> float:
+        if self.conditional_mode is None:
+            return alpha
+
+        if self.conditional_mode == "cast":
+            valid_vector = self.valid_condition_vectors[layer_idx].to(
+                device=activation.device, dtype=activation.dtype
+            )
+            invalid_vector = self.invalid_condition_vectors[layer_idx].to(
+                device=activation.device, dtype=activation.dtype
+            )
+            condition_sign = cast_sign(activation, valid_vector, invalid_vector)
+        elif self.conditional_mode == "kcast":
+            condition_activations = self.condition_activations[layer_idx].to(
+                device=activation.device, dtype=activation.dtype
+            )
+            condition_labels = self.condition_labels.to(device=activation.device)
+            condition_sign = kcast_sign(activation, condition_activations, condition_labels, self.k)
+        else:
+            raise ValueError(f"unsupported conditional mode: {self.conditional_mode}")
+
+        # Paper convention: valid condition receives negative alpha, invalid positive.
+        return -condition_sign * abs(alpha)
+
+    def _make_hook(self, layer_idx: int, vector: torch.Tensor, alpha: float):
         def hook(_module, _inputs, output):
             tensor = output[0] if isinstance(output, tuple) else output
             if tensor.size(1) == 1:
                 return output
-            steer = alpha * vector.to(device=tensor.device, dtype=tensor.dtype)
+            effective_alpha = self._effective_alpha(layer_idx, tensor[0, -1, :].float(), alpha)
+            steer = effective_alpha * vector.to(device=tensor.device, dtype=tensor.dtype)
             tensor = tensor.clone()
             tensor[:, -1, :] = tensor[:, -1, :] + steer
             if isinstance(output, tuple):
@@ -130,10 +171,26 @@ def predict_with_optional_steering(
     device: str,
     vectors: dict[int, torch.Tensor] | None = None,
     alpha_by_layer: dict[int, float] | None = None,
+    conditional_mode: str | None = None,
+    valid_condition_vectors: dict[int, torch.Tensor] | None = None,
+    invalid_condition_vectors: dict[int, torch.Tensor] | None = None,
+    condition_activations: dict[int, torch.Tensor] | None = None,
+    condition_labels: torch.Tensor | None = None,
+    k: int = 5,
 ) -> tuple[str, float]:
     adder = None
     if vectors and alpha_by_layer:
-        adder = ActivationAdder(model, vectors, alpha_by_layer)
+        adder = ActivationAdder(
+            model,
+            vectors,
+            alpha_by_layer,
+            conditional_mode=conditional_mode,
+            valid_condition_vectors=valid_condition_vectors,
+            invalid_condition_vectors=invalid_condition_vectors,
+            condition_activations=condition_activations,
+            condition_labels=condition_labels,
+            k=k,
+        )
     try:
         return classify(model, tokenizer, prompt, valid_id, invalid_id, device)
     finally:
@@ -249,6 +306,16 @@ def metrics_from_records(rows: list[dict]) -> dict[str, float]:
     }
 
 
+def experiment_name(model_name: str, prompt_mode: str) -> str:
+    if model_name == "qwen25_1p5b" and prompt_mode == "zero_shot":
+        return "qwen25_1p5b_syllogism_zero_shot"
+    if model_name == "qwen25_1p5b" and prompt_mode == "few_shot":
+        return "qwen25_1p5b_syllogism_few_shot"
+    if model_name == "qwen25_3b" and prompt_mode == "zero_shot":
+        return "qwen25_3b_conditional_zero_shot"
+    return f"{model_name}_syllogism_{prompt_mode}"
+
+
 def run(config: RunConfig) -> None:
     set_seed(config.seed)
     random.seed(config.seed)
@@ -299,19 +366,21 @@ def run(config: RunConfig) -> None:
     )
     vectors = compute_steering_vectors(train_records, train_acts)
 
-    # Use the middle selected layer for conditional lookup, matching the paper's
-    # fine-grained condition vectors while keeping runtime manageable.
-    condition_layer = layers[len(layers) // 2]
-    condition_acts = torch.stack(train_acts[condition_layer]).float()
+    condition_activations = {layer: torch.stack(train_acts[layer]).float() for layer in layers}
     condition_labels = torch.tensor([1 if row["validity"] else -1 for row in train], dtype=torch.long)
     valid_mask = condition_labels == 1
     invalid_mask = condition_labels == -1
     if not bool(valid_mask.any()) or not bool(invalid_mask.any()):
         raise RuntimeError("CAST requires both valid and invalid condition examples")
-    valid_condition_vector = condition_acts[valid_mask].mean(dim=0)
-    invalid_condition_vector = condition_acts[invalid_mask].mean(dim=0)
+    valid_condition_vectors = {
+        layer: condition_activations[layer][valid_mask].mean(dim=0) for layer in layers
+    }
+    invalid_condition_vectors = {
+        layer: condition_activations[layer][invalid_mask].mean(dim=0) for layer in layers
+    }
 
     mode_prefix = f"{config.model_name}_fewshot" if config.prompt_mode == "few_shot" else config.model_name
+    exp_name = experiment_name(config.model_name, config.prompt_mode)
     methods: dict[str, list[dict]] = {
         f"{mode_prefix}_base": [],
     }
@@ -321,96 +390,94 @@ def run(config: RunConfig) -> None:
             methods[f"{mode_prefix}_cast_alpha_{alpha:g}".replace("-", "m").replace(".", "p")] = []
             methods[f"{mode_prefix}_kcast_alpha_{alpha:g}".replace("-", "m").replace(".", "p")] = []
 
-    capture = LastTokenCapture(model, [condition_layer])
-    try:
-        for row in test:
-            base_pred, base_conf = predict_with_optional_steering(
-                model, tokenizer, row["prompt"], valid_id, invalid_id, device
+    for row in test:
+        base_pred, base_conf = predict_with_optional_steering(
+            model, tokenizer, row["prompt"], valid_id, invalid_id, device
+        )
+        methods[f"{mode_prefix}_base"].append(
+            {
+                **row,
+                "prediction": base_pred,
+                "confidence": base_conf,
+                "method": f"{mode_prefix}_base",
+                "experiment": exp_name,
+            }
+        )
+        for alpha in config.alpha_values:
+            if alpha == 0.0:
+                continue
+            name = f"{mode_prefix}_caa_alpha_{alpha:g}".replace("-", "m").replace(".", "p")
+            static_pred, static_conf = predict_with_optional_steering(
+                model,
+                tokenizer,
+                row["prompt"],
+                valid_id,
+                invalid_id,
+                device,
+                vectors=vectors,
+                alpha_by_layer={layer: alpha for layer in layers},
             )
-            methods[f"{mode_prefix}_base"].append(
-                {**row, "prediction": base_pred, "confidence": base_conf, "method": f"{mode_prefix}_base"}
+            methods[name].append(
+                {
+                    **row,
+                    "prediction": static_pred,
+                    "confidence": static_conf,
+                    "method": name,
+                    "experiment": exp_name,
+                }
             )
-            for alpha in config.alpha_values:
-                if alpha == 0.0:
-                    continue
-                name = f"{mode_prefix}_caa_alpha_{alpha:g}".replace("-", "m").replace(".", "p")
-                static_pred, static_conf = predict_with_optional_steering(
-                    model,
-                    tokenizer,
-                    row["prompt"],
-                    valid_id,
-                    invalid_id,
-                    device,
-                    vectors=vectors,
-                    alpha_by_layer={layer: alpha for layer in layers},
-                )
-                methods[name].append(
-                    {**row, "prediction": static_pred, "confidence": static_conf, "method": name}
-                )
 
-                capture.clear()
-                _ = classify(model, tokenizer, row["prompt"], valid_id, invalid_id, device)
-                test_activation = capture.values[condition_layer].squeeze(0).float().cpu()
+            cname = f"{mode_prefix}_cast_alpha_{alpha:g}".replace("-", "m").replace(".", "p")
+            cast_pred, cast_conf = predict_with_optional_steering(
+                model,
+                tokenizer,
+                row["prompt"],
+                valid_id,
+                invalid_id,
+                device,
+                vectors=vectors,
+                alpha_by_layer={layer: abs(alpha) for layer in layers},
+                conditional_mode="cast",
+                valid_condition_vectors=valid_condition_vectors,
+                invalid_condition_vectors=invalid_condition_vectors,
+            )
+            methods[cname].append(
+                {
+                    **row,
+                    "prediction": cast_pred,
+                    "confidence": cast_conf,
+                    "method": cname,
+                    "experiment": exp_name,
+                    "conditional_mode": "cast_per_layer",
+                }
+            )
 
-                cast_condition = cast_sign(
-                    test_activation,
-                    valid_condition_vector,
-                    invalid_condition_vector,
-                )
-                cast_alpha = -cast_condition * abs(alpha)
-                cname = f"{mode_prefix}_cast_alpha_{alpha:g}".replace("-", "m").replace(".", "p")
-                cast_pred, cast_conf = predict_with_optional_steering(
-                    model,
-                    tokenizer,
-                    row["prompt"],
-                    valid_id,
-                    invalid_id,
-                    device,
-                    vectors=vectors,
-                    alpha_by_layer={layer: cast_alpha for layer in layers},
-                )
-                methods[cname].append(
-                    {
-                        **row,
-                        "prediction": cast_pred,
-                        "confidence": cast_conf,
-                        "method": cname,
-                        "cast_condition_sign": cast_condition,
-                        "effective_alpha": cast_alpha,
-                    }
-                )
-
-                sign = kcast_sign(
-                    test_activation,
-                    condition_acts,
-                    condition_labels,
-                    config.k,
-                )
-                # Paper convention: valid condition receives negative alpha, invalid positive.
-                kcast_alpha = -sign * abs(alpha)
-                kname = f"{mode_prefix}_kcast_alpha_{alpha:g}".replace("-", "m").replace(".", "p")
-                kcast_pred, kcast_conf = predict_with_optional_steering(
-                    model,
-                    tokenizer,
-                    row["prompt"],
-                    valid_id,
-                    invalid_id,
-                    device,
-                    vectors=vectors,
-                    alpha_by_layer={layer: kcast_alpha for layer in layers},
-                )
-                methods[kname].append(
-                    {
-                        **row,
-                        "prediction": kcast_pred,
-                        "confidence": kcast_conf,
-                        "method": kname,
-                        "kcast_condition_sign": sign,
-                        "effective_alpha": kcast_alpha,
-                    }
-                )
-    finally:
-        capture.close()
+            kname = f"{mode_prefix}_kcast_alpha_{alpha:g}".replace("-", "m").replace(".", "p")
+            kcast_pred, kcast_conf = predict_with_optional_steering(
+                model,
+                tokenizer,
+                row["prompt"],
+                valid_id,
+                invalid_id,
+                device,
+                vectors=vectors,
+                alpha_by_layer={layer: abs(alpha) for layer in layers},
+                conditional_mode="kcast",
+                condition_activations=condition_activations,
+                condition_labels=condition_labels,
+                k=config.k,
+            )
+            methods[kname].append(
+                {
+                    **row,
+                    "prediction": kcast_pred,
+                    "confidence": kcast_conf,
+                    "method": kname,
+                    "experiment": exp_name,
+                    "conditional_mode": "kcast_per_layer",
+                    "k": config.k,
+                }
+            )
 
     all_rows = []
     summary = {
@@ -423,7 +490,7 @@ def run(config: RunConfig) -> None:
             "prompt_mode": config.prompt_mode,
             "few_shot_examples": config.few_shot_examples,
             "layers": layers,
-            "condition_layer": condition_layer,
+            "condition_layers": layers,
             "k": config.k,
         },
         "train_baseline": metrics_from_records(train_records),

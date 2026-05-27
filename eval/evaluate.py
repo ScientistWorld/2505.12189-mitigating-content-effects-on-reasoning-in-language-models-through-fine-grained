@@ -7,6 +7,45 @@ from pathlib import Path
 from data.syllogisms import iter_jsonl
 
 
+CANONICAL_METHODS = {
+    "qwen25_1p5b_syllogism_zero_shot": {
+        "qwen25_1p5b_base",
+        "qwen25_1p5b_caa_alpha_0p3",
+    },
+    "qwen25_1p5b_syllogism_few_shot": {
+        "qwen25_1p5b_fewshot_base",
+        "qwen25_1p5b_fewshot_caa_alpha_m1p2",
+    },
+    "qwen25_3b_conditional_zero_shot": {
+        "qwen25_3b_base",
+        "qwen25_3b_cast_best",
+        "qwen25_3b_kcast_best",
+    },
+}
+
+
+def infer_experiment(row: dict, predictions_path: Path) -> str | None:
+    if row.get("experiment"):
+        return str(row["experiment"])
+
+    method = str(row.get("method", ""))
+    if method.startswith("qwen25_1p5b_fewshot_"):
+        return "qwen25_1p5b_syllogism_few_shot"
+    if method.startswith("qwen25_1p5b_"):
+        return "qwen25_1p5b_syllogism_zero_shot"
+    if method.startswith("qwen25_3b_"):
+        return "qwen25_3b_conditional_zero_shot"
+
+    parent = predictions_path.parent.name
+    if "fewshot" in parent:
+        return "qwen25_1p5b_syllogism_few_shot"
+    if "conditional_qwen25_3b" in parent:
+        return "qwen25_3b_conditional_zero_shot"
+    if "qwen25_1p5b" in parent:
+        return "qwen25_1p5b_syllogism_zero_shot"
+    return None
+
+
 def compute_metrics(rows: list[dict]) -> dict[str, float]:
     total = len(rows)
     correct = sum(1 for row in rows if row["prediction"] == row["label"])
@@ -36,49 +75,46 @@ def compute_metrics(rows: list[dict]) -> dict[str, float]:
 
 
 def evaluate(predictions_paths: list[Path], scores_path: Path) -> None:
-    grouped: dict[str, list[dict]] = {}
+    grouped: dict[str, dict[str, list[dict]]] = {}
     for predictions_path in predictions_paths:
         for row in iter_jsonl(predictions_path):
-            grouped.setdefault(row["method"], []).append(row)
+            experiment = infer_experiment(row, predictions_path)
+            if experiment is None:
+                raise ValueError(
+                    f"could not infer experiment for method {row.get('method')!r} "
+                    f"in {predictions_path}; add an 'experiment' field to predictions"
+                )
+            method_name = str(row.get("score_as") or row["method"])
+            grouped.setdefault(experiment, {}).setdefault(method_name, []).append(row)
 
-    all_metrics = {method: compute_metrics(rows) for method, rows in sorted(grouped.items())}
+    metrics_by_experiment = {
+        experiment: {method: compute_metrics(rows) for method, rows in sorted(method_rows.items())}
+        for experiment, method_rows in sorted(grouped.items())
+    }
 
-    def best_with_prefix(prefix: str) -> tuple[str, dict[str, float]] | None:
+    def best_with_prefix(all_metrics: dict[str, dict[str, float]], prefix: str) -> tuple[str, dict[str, float]] | None:
         candidates = {name: vals for name, vals in all_metrics.items() if name.startswith(prefix)}
         if not candidates:
             return None
         return max(candidates.items(), key=lambda item: item[1]["acc_over_ce"])
 
     experiments = {}
-    zero_results = {}
-    if "qwen25_1p5b_base" in all_metrics:
-        zero_results["qwen25_1p5b_base"] = all_metrics["qwen25_1p5b_base"]
-    if "qwen25_1p5b_caa_alpha_0p3" in all_metrics:
-        zero_results["qwen25_1p5b_caa_alpha_0p3"] = all_metrics["qwen25_1p5b_caa_alpha_0p3"]
-    if zero_results:
-        experiments["qwen25_1p5b_syllogism_zero_shot"] = {"results": zero_results}
+    for experiment, all_metrics in metrics_by_experiment.items():
+        canonical = CANONICAL_METHODS.get(experiment)
+        if canonical is None:
+            experiments[experiment] = {"results": dict(all_metrics)}
+        else:
+            experiments[experiment] = {
+                "results": {name: values for name, values in all_metrics.items() if name in canonical}
+            }
 
-    fewshot_results = {}
-    if "qwen25_1p5b_fewshot_base" in all_metrics:
-        fewshot_results["qwen25_1p5b_fewshot_base"] = all_metrics["qwen25_1p5b_fewshot_base"]
-    if "qwen25_1p5b_fewshot_caa_alpha_m1p2" in all_metrics:
-        fewshot_results["qwen25_1p5b_fewshot_caa_alpha_m1p2"] = all_metrics[
-            "qwen25_1p5b_fewshot_caa_alpha_m1p2"
-        ]
-    if fewshot_results:
-        experiments["qwen25_1p5b_syllogism_few_shot"] = {"results": fewshot_results}
-
-    conditional_results = {}
-    if "qwen25_3b_base" in all_metrics:
-        conditional_results["qwen25_3b_base"] = all_metrics["qwen25_3b_base"]
-    cast_best = best_with_prefix("qwen25_3b_cast_alpha_")
+    conditional_metrics = metrics_by_experiment.get("qwen25_3b_conditional_zero_shot", {})
+    cast_best = best_with_prefix(conditional_metrics, "qwen25_3b_cast_alpha_")
     if cast_best:
-        conditional_results["qwen25_3b_cast_best"] = cast_best[1]
-    kcast_best = best_with_prefix("qwen25_3b_kcast_alpha_")
+        experiments["qwen25_3b_conditional_zero_shot"]["results"]["qwen25_3b_cast_best"] = cast_best[1]
+    kcast_best = best_with_prefix(conditional_metrics, "qwen25_3b_kcast_alpha_")
     if kcast_best:
-        conditional_results["qwen25_3b_kcast_best"] = kcast_best[1]
-    if conditional_results:
-        experiments["qwen25_3b_conditional_zero_shot"] = {"results": conditional_results}
+        experiments["qwen25_3b_conditional_zero_shot"]["results"]["qwen25_3b_kcast_best"] = kcast_best[1]
 
     scores = {"experiments": experiments}
 

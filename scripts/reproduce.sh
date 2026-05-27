@@ -42,7 +42,7 @@ OUTPUT_DIR=outputs/conditional_qwen25_3b \
 PROMPT_MODE=zero_shot \
 TRAIN_PER_CATEGORY="${TRAIN_PER_CATEGORY_3B:-200}" \
 TEST_PER_CATEGORY="${TEST_PER_CATEGORY_3B:-200}" \
-ALPHA_VALUES=0,0.9,1.5 \
+ALPHA_VALUES=0,0.3,0.6,0.9,1.2,1.5,1.8,2.1 \
 bash scripts/method.sh
 
 bash scripts/evaluate.sh \

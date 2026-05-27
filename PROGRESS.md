@@ -10,6 +10,9 @@
   the last input token.
 - Added CAST condition-vector steering alongside K-CAST so the paper's Table 2
   conditional-steering claim can be evaluated directly.
+- Audited and corrected the conditional implementation so CAST/K-CAST determine
+  the intervention sign independently at each steered layer, as in the released
+  hook-based implementation.
 - Implemented method-agnostic evaluation that reads JSONL predictions and writes
   `scoring/scores.json`.
 - A GPU smoke job completed end to end with the Qwen 2.5 1.5B model, CAA static
@@ -81,7 +84,8 @@ the few-shot setting as well.
 
 Iteration 3 extends the target suite to Qwen 2.5 3B conditional steering. The
 model files are available in `data/downloads/Qwen2.5-3B-Instruct`, and the next
-submitted job runs CAST and K-CAST on an 800-example balanced test subset.
+submitted job runs per-layer CAST and K-CAST on an 800-example balanced test
+subset.
 
 ## Remaining
 
@@ -97,6 +101,10 @@ submitted job runs CAST and K-CAST on an 800-example balanced test subset.
 - The workspace root `README.md` is a tracked character device from the initial
   state, so broad Git operations that hash every tracked file can fail. I avoided
   touching it and stage specific reproduction files only.
+- The inherited conditional target was listed in `TARGETS.md` before any
+  corresponding 3B prediction artifact existed. The current action resubmits
+  that job; the milestone remains `core_claim` until `scores.json` includes the
+  conditional experiment.
 - The paper URL in the PDF/markdown has spaces from conversion; the actual public
   repository is `https://github.com/neuro-symbolic-ai/steering_content_effects`.
 - Job `4425d953-e1e` failed before running the method because the alpha grid
@@ -109,6 +117,11 @@ submitted job runs CAST and K-CAST on an 800-example balanced test subset.
   few-shot syllogism settings plus a submitted Qwen 2.5 3B conditional-steering
   run, rather than all model sizes, prompt variations, multilingual side-effect
   checks, and OOD reasoning tasks.
+- Prediction parsing: this implementation scores the next-token logits for
+  `valid` versus `invalid`, while the upstream script greedily generates up to
+  two tokens and parses the text. The label space and prompt are the same, but
+  this can change which training examples are assigned to the correct/incorrect
+  CAA sets.
 - Reference: the paper reports static CAA for Qwen 2.5 1.5B. K-CAST is included
   in this gym as an additional conditional-steering target using the paper's
   K-CAST algorithm.

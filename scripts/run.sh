@@ -15,7 +15,7 @@ cd /home/user
 
 export TRAIN_PER_CATEGORY="${TRAIN_PER_CATEGORY:-200}"
 export TEST_PER_CATEGORY="${TEST_PER_CATEGORY:-200}"
-export ALPHA_VALUES="${ALPHA_VALUES:-0,0.9,1.5}"
+export ALPHA_VALUES="${ALPHA_VALUES:-0,0.3,0.6,0.9,1.2,1.5,1.8,2.1}"
 export KCAST_K="${KCAST_K:-5}"
 export SEED="${SEED:-0}"
 export PROMPT_MODE="${PROMPT_MODE:-zero_shot}"

@@ -14,15 +14,19 @@ At test time, static CAA adds `alpha * steering_vector` to the final-token hidde
 state at the selected layers before reading the next-token logits for "valid" and
 "invalid".
 
+CAST computes validity-conditioned activation centroids at each steered layer.
+For a test example, each layer compares the current activation to the valid and
+invalid condition projections and chooses the intervention sign accordingly.
+
 K-CAST keeps individual condition activations from the training set, labelled by
-formal validity. For a test example, it finds the nearest training activations by
-cosine similarity and uses the majority validity label to choose the sign of the
-intervention. This preserves the paper's fine-grained conditional steering
-procedure: valid-looking inputs receive the negative steering sign and
-invalid-looking inputs receive the positive steering sign.
+formal validity, at each steered layer. For a test example, each layer finds the
+nearest training activations by cosine similarity and uses the majority validity
+label to choose the sign of the intervention. This preserves the paper's
+fine-grained conditional steering procedure: valid-looking inputs receive the
+negative steering sign and invalid-looking inputs receive the positive steering
+sign.
 
 This reproduction uses the paper's released syllogism data and a locally cached
 Qwen 2.5 1.5B Instruct model, one of the model families and sizes reported in
 the paper. The first job uses a balanced subset for budget reasons while keeping
 the activation-collection, CAA, and K-CAST computations unchanged.
-
