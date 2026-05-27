@@ -1,17 +1,17 @@
 # Problem Definition
 
-What problem does this paper address? Write this so that someone with no knowledge of the paper can understand what needs to be solved and how success is measured.
+The task is binary formal-validity classification for natural-language
+syllogisms. Each example contains two categorical premises and one conclusion.
+The desired prediction is whether the conclusion follows logically from the
+premises, independent of whether the nouns and relations sound plausible.
 
-Do NOT describe the paper's method or solution here — only the problem itself. Think about if a future scientist agent try to solve this problem from scratch without knowing what approach the paper took. If you leak the solution, you compromise the benchmark.
+The benchmark deliberately crosses two factors:
 
-## Research Question
+- Formal validity: valid or invalid.
+- Semantic plausibility: plausible or implausible content.
 
-<!-- What problem or challenge does this paper tackle? What gap in existing work does it address? -->
+A successful system should preserve high validity-classification accuracy while
+showing low dependence on plausibility. This makes a method that merely follows
+world knowledge insufficient: it may do well on plausible valid and implausible
+invalid arguments while failing on the conflict cases.
 
-## Why It Matters
-
-<!-- Why is this problem important? What would a good solution enable? Make it short -->
-
-## Success Criteria
-
-<!-- What would a successful solution look like? What properties should it have? This is about the goal, not the paper's specific approach. Make it short -->

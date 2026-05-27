@@ -1,14 +1,9 @@
 # Overview
 
-- **Paper ID:** <!-- e.g. 1706.03762 -->
-- **Title:** <!-- e.g. Attention Is All You Need -->
-- **Domain:** <!-- e.g. Computer Vision / Object Detection -->
-- **TL;DR:** <!-- One sentence: what this paper does and why it matters -->
+This paper studies whether inference-time activation steering can make language
+models judge syllogisms by formal validity rather than semantic plausibility.
+The reproduced environment packages the released syllogism data, an unsteered
+Qwen baseline, CAA steering, and K-CAST conditional steering. Evaluation reports
+both the benefit metric, accuracy, and the constraint metric, content effect, so
+future agents must improve reasoning without simply increasing plausibility bias.
 
-## Short Summary
-
-<!-- 3-5 sentences covering the problem, approach, and main findings -->
-
-## Key Results
-
-<!-- 2-3 bullet points: main findings or numbers in bullet points -->

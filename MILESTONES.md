@@ -15,7 +15,11 @@
 
 ## Progress Log
 
-<!-- Write your progress here -->
+### [2026-05-27 14:55] - none
+- Read the paper and identified the core activation-steering algorithm.
+- Found and cloned the released upstream repository.
+- Added dataset, method, evaluation, scripts, environment setup, and scoring
+  metadata needed for the first GPU job.
 
 ## Stop Justification
-- Completed at milestone `none`.
+- Not stopped; first method execution job is being submitted.

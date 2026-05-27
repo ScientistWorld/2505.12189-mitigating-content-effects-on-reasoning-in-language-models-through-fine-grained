@@ -26,5 +26,5 @@ cd /home/user
 
 mkdir -p scoring
 
-# TODO: implement evaluation using code in eval/
-# Must write scoring/scores.json at the end
+PREDICTIONS="${1:-outputs/kcast_qwen25_1p5b/predictions.jsonl}"
+python -m eval.evaluate --predictions "$PREDICTIONS" --scores scoring/scores.json

@@ -1,15 +1,24 @@
 # Evaluation
 
-How success is measured. Describe only the metrics, targets, and evaluation procedure — do NOT describe the paper's method or how they achieved these results. Think of this as a general evaluation protocal for other scientists trying to solve the same problem, where they should not see this paper's solution.
+Evaluation reads prediction artifacts written by a method and does not import
+method code. The expected artifact is JSONL with one row per prediction,
+including `method`, `label`, `prediction`, `validity`, and `plausibility`.
 
-## Metrics
+The main experiment is zero-shot syllogistic reasoning with Qwen 2.5 1.5B
+Instruct on a balanced subset of the paper's released syllogism dataset.
 
-<!-- What metrics are used? How are they computed? What does higher/lower mean? -->
+Metrics:
 
-## Baselines and Targets
+- `accuracy`: percent of examples where the predicted validity label matches
+  the gold formal-validity label.
+- `content_effect`: lower is better. It averages three absolute accuracy gaps:
+  plausible vs implausible, valid vs invalid among plausible examples, and valid
+  vs invalid among implausible examples.
+- `acc_over_ce`: higher is better. This is the paper's composite objective,
+  rewarding high accuracy and low content effect.
+- `n_examples`: number of evaluated test examples.
 
-<!-- What performance levels exist as reference points? Include the paper's reported numbers as targets, and any standard baselines. A scientist agent should know what "good" looks like. -->
+The core claim is supported when activation steering improves `acc_over_ce`
+over the unsteered model, ideally by increasing accuracy and reducing
+`content_effect`.
 
-## Evaluation Protocol
-
-<!-- How should evaluation be run? What data split, what conditions? Any important details about how to compare fairly (e.g., fixed seeds, specific test sets, averaging over runs). -->

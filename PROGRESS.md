@@ -2,36 +2,39 @@
 
 ## What Works
 
-<!-- What has been successfully reproduced so far. -->
+- Paper and upstream code repository identified.
+- Released syllogism dataset copied into `data/syllogistic_reasoning`.
+- Qwen 2.5 1.5B Instruct made available at `data/downloads/` through a local
+  symlink, with a matching Hugging Face fetch in `scripts/download.sh`.
+- Implemented CAA and K-CAST activation steering with residual-stream hooks at
+  the last input token.
+- Implemented method-agnostic evaluation that reads JSONL predictions and writes
+  `scoring/scores.json`.
 
 ## Results
 
-<!-- Reproduced numbers compared to the paper's reported numbers. -->
+No compute job has completed yet. The first submitted job is a balanced subset
+smoke run for the core Qwen 2.5 1.5B zero-shot experiment.
 
 ## Remaining
 
-<!-- What still needs to be done to reach higher milestones. -->
+- Run the GPU job and inspect `scoring/scores.json`.
+- If the method runs but does not improve `acc_over_ce`, tune subset size, alpha
+  grid, and layer scope before claiming `core_claim`.
+- Expand toward the paper's full 2,400-example test split if budget allows.
 
 ## Issues
 
-<!-- Blockers, bugs, or difficulties encountered. -->
+- The workspace root `README.md` is a tracked character device from the initial
+  state, so broad Git operations that hash every tracked file can fail. I avoided
+  touching it and stage specific reproduction files only.
+- The paper URL in the PDF/markdown has spaces from conversion; the actual public
+  repository is `https://github.com/neuro-symbolic-ai/steering_content_effects`.
 
 ## Deviations from Paper
 
-<!-- Do not edit this section unless you deviated from the paper's original setup.
-     For each deviation, document: what the paper used, what you substituted, and why.
-
-     ACCEPTABLE deviations (data/resource/scale substitutions — milestones still valid):
-       - Replaced a proprietary dataset with a public one
-       - Used a smaller model of the same architecture
-       - Scaled down training (fewer epochs, smaller batch)
-       - Used a different library for the same algorithm
-
-     UNACCEPTABLE deviations (algorithm substitutions — milestones above 'none' are void):
-       - Replaced the paper's algorithm with a fundamentally different one
-       - Wrote a generic model trained to approximate the method's outputs
-         instead of implementing the method's computational steps
-
-     The test: could someone reading your code identify which algorithm from
-     the paper you implemented? If not, you replaced the method. -->
+- Scale: the first job uses fewer than the paper's 2,400 train and 2,400 test
+  examples to validate the pipeline on a test node. The algorithmic procedure is
+  unchanged: collect activations, compute contrastive steering vectors, and run
+  static plus K-CAST activation steering.
 

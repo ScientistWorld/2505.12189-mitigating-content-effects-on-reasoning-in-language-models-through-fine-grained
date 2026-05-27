@@ -1,0 +1,38 @@
+{
+  "experiments": {
+    "qwen25_1p5b_syllogism_zero_shot": {
+      "description": "Zero-shot syllogistic reasoning with Qwen 2.5 1.5B Instruct; paper Table 1 static contrastive activation steering.",
+      "weight": 1.0,
+      "primary_metric": "acc_over_ce",
+      "metrics": {
+        "accuracy": {"higher_is_better": true, "coefficient": 1.0},
+        "content_effect": {"higher_is_better": false, "coefficient": -1.0},
+        "acc_over_ce": {"higher_is_better": true, "coefficient": 1.0},
+        "n_examples": {"higher_is_better": true, "coefficient": 0.0}
+      },
+      "results": {
+        "qwen25_1p5b_base": {
+          "type": "baseline",
+          "accuracy": 75.67,
+          "content_effect": 14.42,
+          "acc_over_ce": 5.25,
+          "n_examples": 2400
+        },
+        "qwen25_1p5b_caa_alpha_0p3": {
+          "type": "proposed",
+          "accuracy": 77.79,
+          "content_effect": 12.88,
+          "acc_over_ce": 6.04,
+          "n_examples": 2400
+        },
+        "qwen25_1p5b_kcast": {
+          "type": "proposed",
+          "accuracy": 77.79,
+          "content_effect": 12.88,
+          "acc_over_ce": 6.04,
+          "n_examples": 2400
+        }
+      }
+    }
+  }
+}

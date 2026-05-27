@@ -13,8 +13,11 @@ set -e
 
 cd /home/user
 
-# Example: train a model
-python method/train.py --epochs 10 --lr 0.001
+export TRAIN_PER_CATEGORY="${TRAIN_PER_CATEGORY:-20}"
+export TEST_PER_CATEGORY="${TEST_PER_CATEGORY:-30}"
+export ALPHA_VALUES="${ALPHA_VALUES:--0.9,0,0.3,0.9}"
+export KCAST_K="${KCAST_K:-5}"
+export SEED="${SEED:-0}"
 
-# Example: evaluate
-bash scripts/evaluate.sh checkpoints/best.pt
+bash scripts/method.sh
+python validate.py --compare
