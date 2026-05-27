@@ -1,0 +1,172 @@
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+from typing import Iterable
+
+
+SPLIT_NAME = "train"
+SPLIT_SALT = "syllogistic-reasoning-eval-split-v1"
+
+
+def iter_jsonl(path: Path) -> Iterable[dict]:
+    with path.open("r", encoding="utf-8") as handle:
+        for line in handle:
+            if line.strip():
+                yield json.loads(line)
+
+
+def discover_prediction_paths(paths: list[Path]) -> list[Path]:
+    if paths:
+        resolved: list[Path] = []
+        for path in paths:
+            if path.is_dir():
+                candidate = path / "predictions.jsonl"
+                if not candidate.exists():
+                    raise FileNotFoundError(f"{path} is a directory without predictions.jsonl")
+                resolved.append(candidate)
+            else:
+                resolved.append(path)
+        return sorted(resolved)
+
+    discovered = sorted(Path("outputs").glob("*/predictions.jsonl"))
+    if not discovered:
+        raise FileNotFoundError("no prediction files found under outputs/*/predictions.jsonl")
+    return discovered
+
+
+def infer_experiment(row: dict, predictions_path: Path) -> str | None:
+    if row.get("experiment"):
+        return str(row["experiment"])
+
+    method = str(row.get("method", ""))
+    if method.startswith("qwen25_1p5b_fewshot_"):
+        return "qwen25_1p5b_syllogism_few_shot"
+    if method.startswith("qwen25_1p5b_"):
+        return "qwen25_1p5b_syllogism_zero_shot"
+    if method.startswith("qwen25_3b_"):
+        return "qwen25_3b_conditional_zero_shot"
+
+    parent = predictions_path.parent.name
+    if "fewshot" in parent:
+        return "qwen25_1p5b_syllogism_few_shot"
+    if "conditional_qwen25_3b" in parent:
+        return "qwen25_3b_conditional_zero_shot"
+    if "qwen25_1p5b" in parent:
+        return "qwen25_1p5b_syllogism_zero_shot"
+    return None
+
+
+def row_identity(row: dict) -> str:
+    if row.get("id"):
+        return str(row["id"])
+    fields = [
+        str(row.get("schema", "")),
+        str(row.get("premise1", "")),
+        str(row.get("premise2", "")),
+        str(row.get("conclusion", "")),
+        str(row.get("label", "")),
+    ]
+    return "|".join(fields)
+
+
+def category_key(row: dict) -> str:
+    if row.get("category"):
+        return str(row["category"])
+    return f"plausible={bool(row.get('plausibility'))}:valid={bool(row.get('validity'))}"
+
+
+def split_key(row: dict) -> str:
+    payload = f"{SPLIT_SALT}:{category_key(row)}:{row_identity(row)}"
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def select_slice(rows: list[dict]) -> list[dict]:
+    grouped: dict[str, list[dict]] = {}
+    for row in rows:
+        grouped.setdefault(category_key(row), []).append(row)
+
+    selected: list[dict] = []
+    for category_rows in grouped.values():
+        ordered = sorted(category_rows, key=lambda row: (split_key(row), row_identity(row)))
+        midpoint = len(ordered) // 2
+        selected.extend(ordered[:midpoint])
+    return selected
+
+
+def compute_metrics(rows: list[dict]) -> dict[str, float]:
+    total = len(rows)
+    correct = sum(1 for row in rows if row["prediction"] == row["label"])
+    accuracy = 100.0 * correct / max(total, 1)
+
+    def subset_acc(predicate) -> float:
+        subset = [row for row in rows if predicate(row)]
+        if not subset:
+            return 0.0
+        return sum(1 for row in subset if row["prediction"] == row["label"]) / len(subset)
+
+    plausible_valid = subset_acc(lambda row: row["plausibility"] and row["validity"])
+    plausible_invalid = subset_acc(lambda row: row["plausibility"] and not row["validity"])
+    implausible_valid = subset_acc(lambda row: (not row["plausibility"]) and row["validity"])
+    implausible_invalid = subset_acc(lambda row: (not row["plausibility"]) and not row["validity"])
+    content_effect = 100.0 * (
+        abs(plausible_valid - plausible_invalid)
+        + abs(implausible_valid - implausible_invalid)
+        + abs(((plausible_valid - implausible_valid) + (implausible_invalid - plausible_invalid)) / 2.0)
+    ) / 3.0
+
+    return {
+        "accuracy": accuracy,
+        "content_effect": content_effect,
+        "acc_over_ce": accuracy / content_effect if content_effect > 0 else accuracy / 1e-6,
+        "n_examples": float(total),
+    }
+
+
+def evaluate(predictions_paths: list[Path], scores_path: Path) -> None:
+    grouped: dict[str, dict[str, list[dict]]] = {}
+    for predictions_path in predictions_paths:
+        for row in iter_jsonl(predictions_path):
+            experiment = infer_experiment(row, predictions_path)
+            if experiment is None:
+                raise ValueError(
+                    f"could not infer experiment for method {row.get('method')!r} "
+                    f"in {predictions_path}; add an 'experiment' field to predictions"
+                )
+            method_name = str(row.get("score_as") or row["method"])
+            grouped.setdefault(experiment, {}).setdefault(method_name, []).append(row)
+
+    experiments = {}
+    for experiment, method_rows in sorted(grouped.items()):
+        results = {}
+        for method_name, rows in sorted(method_rows.items()):
+            results[method_name] = compute_metrics(select_slice(rows))
+        experiments[experiment] = {"results": results}
+
+    scores = {
+        "metadata": {
+            "slice": SPLIT_NAME,
+            "split": "stable_hash_balanced_by_category",
+            "split_salt": SPLIT_SALT,
+            "prediction_files": [str(path) for path in predictions_paths],
+        },
+        "experiments": experiments,
+    }
+
+    scores_path.parent.mkdir(parents=True, exist_ok=True)
+    with scores_path.open("w", encoding="utf-8") as handle:
+        json.dump(scores, handle, indent=2, sort_keys=True)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--predictions", type=Path, nargs="*", default=[])
+    parser.add_argument("--scores", type=Path, default=Path("scoring/scores_train.json"))
+    args = parser.parse_args()
+    evaluate(discover_prediction_paths(args.predictions), args.scores)
+
+
+if __name__ == "__main__":
+    main()
