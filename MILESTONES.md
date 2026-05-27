@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: core_claim**
+**Current: core_claim_plus**
 
 ## Progress Log
 
@@ -21,5 +21,10 @@
 - Audited the workspace and confirmed the implementation uses actual residual-stream CAA/K-CAST activation steering, not a surrogate.
 - Added a second paper-reported Qwen 2.5 1.5B few-shot scoring target and configured a follow-up GPU job to test whether the claim extends beyond the zero-shot setting.
 
+### [2026-05-27 16:43] - core_claim_plus
+- Completed the added Qwen 2.5 1.5B four-shot run on 2,400 test examples.
+- Reproduced the paper's few-shot direction: CAA improved accuracy from 51.00 to 64.92 and reduced content effect from 65.83 to 31.67.
+- Validated combined zero-shot and few-shot scoring with `python validate.py --compare`.
+
 ## Stop Justification
-- Current verified milestone remains `core_claim` until the few-shot job finishes.
+- Completed at milestone `core_claim_plus`; higher milestones would require additional model families/sizes or secondary side-effect/OOD experiments.

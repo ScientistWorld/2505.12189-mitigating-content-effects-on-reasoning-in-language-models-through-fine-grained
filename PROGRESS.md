@@ -14,6 +14,8 @@
   steering, and K-CAST steering.
 - A corrected paper-scale run completed with 2,400 training and 2,400 test
   examples for the Qwen 2.5 1.5B zero-shot setting.
+- A paper-scale four-shot run completed with 2,400 training and 2,400 test
+  examples for the same Qwen 2.5 1.5B model.
 
 ## Results
 
@@ -63,14 +65,24 @@ improves formal-validity accuracy while reducing content effect. The reproduced
 Acc/CE values remain below the paper's reported Qwen 2.5 1.5B numbers, but the
 direction and constraint trade-off are consistent.
 
+Job `45c7f5a8-a7e` reproduced an additional paper setting: Qwen 2.5 1.5B with
+four in-context examples.
+
+| Method | Accuracy | Content effect | Accuracy / CE | Test examples |
+|---|---:|---:|---:|---:|
+| Qwen 2.5 1.5B few-shot base | 51.00 | 65.83 | 0.77 | 2400 |
+| CAA alpha -1.2 | 64.92 | 31.67 | 2.05 | 2400 |
+
+This extends the core claim beyond zero-shot prompting: activation steering
+improves the benefit metric while satisfying the content-effect constraint in
+the few-shot setting as well.
+
 ## Remaining
 
 - Higher coverage would add more model families/sizes, prompt variations,
   multilingual side-effect checks, and out-of-distribution reasoning tasks.
 - The packaged gym is usable for future agents to improve the Qwen 2.5 1.5B
   syllogism setting through `scripts/reproduce.sh` and `scripts/evaluate.sh`.
-- A follow-up run is configured for the paper's Qwen 2.5 1.5B few-shot setting
-  to test whether the reproduction extends beyond the zero-shot core claim.
 
 ## Issues
 
@@ -85,10 +97,9 @@ direction and constraint trade-off are consistent.
 
 ## Deviations from Paper
 
-- Coverage: this reproduction focuses on the Qwen 2.5 1.5B zero-shot
-  syllogism setting, with a follow-up job prepared for the Qwen 2.5 1.5B
-  few-shot ICL variant, rather than all model sizes, prompt
-  variations, multilingual side-effect checks, and OOD reasoning tasks.
+- Coverage: this reproduction focuses on the Qwen 2.5 1.5B zero-shot and
+  few-shot syllogism settings, rather than all model sizes, prompt variations,
+  multilingual side-effect checks, and OOD reasoning tasks.
 - Reference: the paper reports static CAA for Qwen 2.5 1.5B. K-CAST is included
   in this gym as an additional conditional-steering target using the paper's
   K-CAST algorithm.
