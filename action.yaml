@@ -27,8 +27,8 @@
 #   milestone: core_claim
 #   notes: "Reproduced the core claim. Environment packaged."
 
-action: pending
+action: submit
 gpus: 1
-test: false
+test: true
 milestone: none
-notes: ""
+notes: "Run the first Qwen2.5-1.5B CAA/K-CAST activation steering smoke test on a balanced subset and write scoring/scores.json."
