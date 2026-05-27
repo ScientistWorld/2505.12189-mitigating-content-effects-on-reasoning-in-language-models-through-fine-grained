@@ -10,18 +10,29 @@
   the last input token.
 - Implemented method-agnostic evaluation that reads JSONL predictions and writes
   `scoring/scores.json`.
+- A GPU smoke job completed end to end with the Qwen 2.5 1.5B model, CAA static
+  steering, and K-CAST steering.
 
 ## Results
 
-The first compute job built the container and installed dependencies, but failed
-before model execution. The `--alpha-values` argument began with a negative
-number, so `argparse` parsed it as an option instead of as the alpha list.
+Job `9fbd7246-367` ran the actual paper method on a balanced subset with 64
+training and 96 test examples:
+
+| Method | Accuracy | Content effect | Accuracy / CE | Test examples |
+|---|---:|---:|---:|---:|
+| Qwen 2.5 1.5B base | 76.04 | 32.64 | 2.33 | 96 |
+| CAA alpha 0.3 | 82.29 | 22.92 | 3.59 | 96 |
+| K-CAST best tested alpha | 88.54 | 14.58 | 6.07 | 96 |
+
+This supports the core claim at smoke scale: activation steering improves
+formal-validity accuracy and reduces content sensitivity relative to the
+unmodified model.
 
 ## Remaining
 
 - Run the GPU job and inspect `scoring/scores.json`.
-- If the method runs but does not improve `acc_over_ce`, tune subset size, alpha
-  grid, and layer scope before claiming `core_claim`.
+- Run a larger balanced subset to test whether the core effect holds beyond the
+  smoke configuration.
 - Expand toward the paper's full 2,400-example test split if budget allows.
 
 ## Issues

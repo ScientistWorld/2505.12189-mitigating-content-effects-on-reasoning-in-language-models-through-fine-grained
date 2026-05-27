@@ -9,9 +9,9 @@
           "n_examples": 96.0
         },
         "qwen25_1p5b_caa_alpha_0p3": {
-          "acc_over_ce": 8.1,
-          "accuracy": 84.375,
-          "content_effect": 10.416666666666666,
+          "acc_over_ce": 3.590909090909091,
+          "accuracy": 82.29166666666667,
+          "content_effect": 22.916666666666668,
           "n_examples": 96.0
         },
         "qwen25_1p5b_kcast": {

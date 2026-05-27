@@ -29,6 +29,6 @@
 
 action: submit
 gpus: 1
-test: true
-milestone: none
-notes: "Retry the Qwen2.5-1.5B CAA/K-CAST smoke test after fixing negative alpha CLI parsing; expect predictions and scoring/scores.json."
+test: false
+milestone: core_claim
+notes: "Scale the Qwen2.5-1.5B CAA/K-CAST reproduction to 160 train and 240 test examples to check robustness beyond the smoke run."

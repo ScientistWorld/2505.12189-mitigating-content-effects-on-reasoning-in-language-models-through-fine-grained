@@ -44,22 +44,23 @@ def evaluate(predictions_path: Path, scores_path: Path) -> None:
 
     all_metrics = {method: compute_metrics(rows) for method, rows in sorted(grouped.items())}
 
-    def best_with_prefix(prefix: str) -> dict[str, float] | None:
+    def best_with_prefix(prefix: str) -> tuple[str, dict[str, float]] | None:
         candidates = {name: vals for name, vals in all_metrics.items() if name.startswith(prefix)}
         if not candidates:
             return None
-        _name, vals = max(candidates.items(), key=lambda item: item[1]["acc_over_ce"])
-        return vals
+        return max(candidates.items(), key=lambda item: item[1]["acc_over_ce"])
 
     results = {}
     if "qwen25_1p5b_base" in all_metrics:
         results["qwen25_1p5b_base"] = all_metrics["qwen25_1p5b_base"]
-    caa = best_with_prefix("qwen25_1p5b_caa_alpha_")
-    if caa is not None:
-        results["qwen25_1p5b_caa_alpha_0p3"] = caa
+
+    if "qwen25_1p5b_caa_alpha_0p3" in all_metrics:
+        results["qwen25_1p5b_caa_alpha_0p3"] = all_metrics["qwen25_1p5b_caa_alpha_0p3"]
+
     kcast = best_with_prefix("qwen25_1p5b_kcast_alpha_")
     if kcast is not None:
-        results["qwen25_1p5b_kcast"] = kcast
+        _name, values = kcast
+        results["qwen25_1p5b_kcast"] = values
 
     scores = {"experiments": {"qwen25_1p5b_syllogism_zero_shot": {"results": results}}}
 

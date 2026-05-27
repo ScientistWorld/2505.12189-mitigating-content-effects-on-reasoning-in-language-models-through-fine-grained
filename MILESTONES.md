@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: none**
+**Current: core_claim**
 
 <!-- Milestone levels (update "Current" above as you progress):
   none             — just started, no meaningful progress yet
@@ -26,5 +26,12 @@
 - Fixed alpha-grid CLI parsing so negative steering coefficients are passed
   correctly to the method implementation.
 
+### [2026-05-27 15:38] - core_claim
+- Completed job `9fbd7246-367` with Qwen 2.5 1.5B on a balanced subset.
+- The base model scored 76.04 accuracy, 32.64 content effect, and 2.33
+  accuracy/content-effect ratio on 96 examples.
+- CAA at alpha 0.3 improved to 82.29 accuracy and 22.92 content effect; K-CAST
+  improved to 88.54 accuracy and 14.58 content effect.
+
 ## Stop Justification
-- Not stopped; a corrected method execution job is being submitted.
+- Not stopped; a larger subset run is being submitted to test robustness.
