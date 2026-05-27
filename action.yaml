@@ -1,8 +1,6 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: submit
-gpus: 1
-test: false
-milestone: core_claim
-notes: "Run audited per-layer Qwen 2.5 3B zero-shot conditional CAST/K-CAST on an 800-example balanced subset with a denser alpha-magnitude grid."
+action: done
+milestone: secondary_claims
+notes: "Completed audited reproduction through the secondary conditional-steering claim: Qwen 2.5 1.5B static CAA zero/few-shot plus Qwen 2.5 3B per-layer CAST/K-CAST, with validate.py --compare passing."
