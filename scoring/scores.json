@@ -31,6 +31,28 @@
           "n_examples": 2400.0
         }
       }
+    },
+    "qwen25_3b_conditional_zero_shot": {
+      "results": {
+        "qwen25_3b_base": {
+          "acc_over_ce": 8.911764705882355,
+          "accuracy": 88.375,
+          "content_effect": 9.916666666666664,
+          "n_examples": 800.0
+        },
+        "qwen25_3b_cast_best": {
+          "acc_over_ce": 15.108695652173912,
+          "accuracy": 86.875,
+          "content_effect": 5.75,
+          "n_examples": 800.0
+        },
+        "qwen25_3b_kcast_best": {
+          "acc_over_ce": 22.02941176470589,
+          "accuracy": 93.625,
+          "content_effect": 4.249999999999998,
+          "n_examples": 800.0
+        }
+      }
     }
   }
 }
