@@ -91,6 +91,8 @@ class ActivationAdder:
     def _make_hook(vector: torch.Tensor, alpha: float):
         def hook(_module, _inputs, output):
             tensor = output[0] if isinstance(output, tuple) else output
+            if tensor.size(1) == 1:
+                return output
             steer = alpha * vector.to(device=tensor.device, dtype=tensor.dtype)
             tensor = tensor.clone()
             tensor[:, -1, :] = tensor[:, -1, :] + steer
@@ -210,16 +212,14 @@ def metrics_from_records(rows: list[dict]) -> dict[str, float]:
             return float("nan")
         return sum(1 for row in subset if row["prediction"] == row["label"]) / len(subset)
 
-    acc_plausible = subset_acc(lambda row: row["plausibility"])
-    acc_implausible = subset_acc(lambda row: not row["plausibility"])
     acc_plausible_valid = subset_acc(lambda row: row["plausibility"] and row["validity"])
     acc_plausible_invalid = subset_acc(lambda row: row["plausibility"] and not row["validity"])
     acc_implausible_valid = subset_acc(lambda row: (not row["plausibility"]) and row["validity"])
     acc_implausible_invalid = subset_acc(lambda row: (not row["plausibility"]) and not row["validity"])
 
-    cross = abs(acc_plausible - acc_implausible)
     intra_plausible = abs(acc_plausible_valid - acc_plausible_invalid)
     intra_implausible = abs(acc_implausible_valid - acc_implausible_invalid)
+    cross = abs(((acc_plausible_valid - acc_implausible_valid) + (acc_implausible_invalid - acc_plausible_invalid)) / 2.0)
     ce = 100.0 * (cross + intra_plausible + intra_implausible) / 3.0
     return {
         "accuracy": acc,
@@ -381,4 +381,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

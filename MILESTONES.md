@@ -41,5 +41,13 @@
 - CAA at alpha 0.3 improved to 78.75 accuracy and 29.17 content effect; K-CAST
   improved to 81.25 accuracy and 26.94 content effect.
 
+### [2026-05-27 16:08] - core_claim_plus
+- Completed job `e2092568-c47` at the paper's 2,400-example test size, but the
+  steered variants did not improve meaningfully over the base model.
+- Identified and fixed reproduction mismatches in scheme-balanced splitting,
+  prompt formatting, content-effect computation, and generation-step steering.
+- Keeping the milestone at `core_claim_plus` from the successful subset
+  experiments while re-running the corrected paper-scale configuration.
+
 ## Stop Justification
-- Not stopped; a paper-scale 2,400-example test run is being submitted.
+- Not stopped; the corrected paper-scale configuration is being submitted.

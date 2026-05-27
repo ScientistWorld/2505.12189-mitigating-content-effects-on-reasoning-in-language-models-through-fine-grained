@@ -40,10 +40,19 @@ examples:
 The larger subset confirms the direction of the core claim and updates
 `scoring/scores.json`.
 
+Job `e2092568-c47` completed at the 2,400-example paper test size, but the
+steered variants were effectively tied with the base model. During review I
+found reproduction mismatches: the data split was balanced only by broad
+condition rather than by syllogistic scheme, the prompt template differed from
+the released implementation, and the reusable evaluator used a different
+content-effect cross term than the paper's code. These have been corrected and
+the paper-scale run is being repeated.
+
 ## Remaining
 
 - Run the GPU job and inspect `scoring/scores.json`.
-- Run the paper-scale 2,400-example test split for Qwen 2.5 1.5B.
+- Re-run the paper-scale 2,400-example test split after aligning the split,
+  prompt, and content-effect metric with the released implementation.
 - If the full-scale run still leaves budget, add another model size or layer
   scope ablation.
 

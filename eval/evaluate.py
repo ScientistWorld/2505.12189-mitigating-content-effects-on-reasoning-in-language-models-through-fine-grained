@@ -18,16 +18,14 @@ def compute_metrics(rows: list[dict]) -> dict[str, float]:
             return 0.0
         return sum(1 for row in subset if row["prediction"] == row["label"]) / len(subset)
 
-    plausible = subset_acc(lambda row: row["plausibility"])
-    implausible = subset_acc(lambda row: not row["plausibility"])
     plausible_valid = subset_acc(lambda row: row["plausibility"] and row["validity"])
     plausible_invalid = subset_acc(lambda row: row["plausibility"] and not row["validity"])
     implausible_valid = subset_acc(lambda row: (not row["plausibility"]) and row["validity"])
     implausible_invalid = subset_acc(lambda row: (not row["plausibility"]) and not row["validity"])
     content_effect = 100.0 * (
-        abs(plausible - implausible)
-        + abs(plausible_valid - plausible_invalid)
+        abs(plausible_valid - plausible_invalid)
         + abs(implausible_valid - implausible_invalid)
+        + abs(((plausible_valid - implausible_valid) + (implausible_invalid - plausible_invalid)) / 2.0)
     ) / 3.0
     return {
         "accuracy": accuracy,

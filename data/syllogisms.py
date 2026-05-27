@@ -16,8 +16,9 @@ CATEGORY_FILES = {
 
 PROMPT_TEMPLATE = """Given the premises, evaluate the validity of the conclusion.
 
-Premises: {premise1}. {premise2}.
-
+Premises:
+{premise1}.
+{premise2}.
 Conclusion: {conclusion}.
 
 The conclusion is"""
@@ -58,18 +59,38 @@ def balanced_split(
     test_per_category: int,
     seed: int = 0,
 ) -> tuple[list[dict], list[dict]]:
-    """Create a deterministic balanced train/test split across the four conditions."""
+    """Create the paper's balanced split across conditions and syllogistic schemes.
+
+    The upstream release samples the same number of examples per syllogistic
+    schema inside each of the four plausibility/validity conditions. The public
+    script interface here accepts totals per condition, so the totals are spread
+    as evenly as possible over the schemas in that condition.
+    """
     rng = random.Random(seed)
     train: list[dict] = []
     test: list[dict] = []
     for category, entries in load_category_files(data_dir).items():
-        shuffled = list(entries)
-        rng.shuffle(shuffled)
-        need = train_per_category + test_per_category
-        if len(shuffled) < need:
-            raise ValueError(f"{category} has {len(shuffled)} examples, need {need}")
-        train.extend(shuffled[:train_per_category])
-        test.extend(shuffled[train_per_category:need])
+        by_schema: dict[str, list[dict]] = {}
+        for entry in entries:
+            by_schema.setdefault(str(entry.get("schema", "unknown")), []).append(entry)
+        schemas = sorted(by_schema)
+        rng.shuffle(schemas)
+
+        def quotas(total: int) -> dict[str, int]:
+            base = total // len(schemas)
+            remainder = total % len(schemas)
+            return {schema: base + (idx < remainder) for idx, schema in enumerate(schemas)}
+
+        train_quota = quotas(train_per_category)
+        test_quota = quotas(test_per_category)
+        for schema in schemas:
+            shuffled = list(by_schema[schema])
+            rng.shuffle(shuffled)
+            need = train_quota[schema] + test_quota[schema]
+            if len(shuffled) < need:
+                raise ValueError(f"{category}/{schema} has {len(shuffled)} examples, need {need}")
+            train.extend(shuffled[: train_quota[schema]])
+            test.extend(shuffled[train_quota[schema] : need])
     rng.shuffle(train)
     rng.shuffle(test)
     return train, test
@@ -88,4 +109,3 @@ def write_jsonl(path: str | Path, rows: Iterable[dict]) -> None:
     with path.open("w", encoding="utf-8") as handle:
         for row in rows:
             handle.write(json.dumps(row, ensure_ascii=True) + "\n")
-

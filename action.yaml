@@ -31,4 +31,4 @@ action: submit
 gpus: 1
 test: false
 milestone: core_claim_plus
-notes: "Run the Qwen2.5-1.5B CAA/K-CAST reproduction at paper test scale: 2400 train and 2400 test examples."
+notes: "Re-run paper-scale Qwen2.5-1.5B after aligning prompt formatting, scheme-balanced split, content-effect metric, and steering hook behavior with the released code."
