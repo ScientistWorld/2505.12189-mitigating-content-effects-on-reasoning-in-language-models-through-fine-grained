@@ -23,6 +23,9 @@
   examples for the same Qwen 2.5 1.5B model.
 - The audited Qwen 2.5 3B conditional-steering run completed on an 800-example
   balanced subset, covering CAST and K-CAST with per-layer condition decisions.
+- `scripts/evaluate.sh` now emits every metric declared in `scoring/reference.json`,
+  including the content-effect constraint plus margin, worst-condition accuracy,
+  and schema-level accuracy spread.
 
 ## Results
 
@@ -98,6 +101,10 @@ interventions reduce content sensitivity substantially, and K-CAST improves both
 formal-validity accuracy and Acc/CE over the unmodified model. The run writes
 the conditional experiment into `scoring/scores.json`, and `python validate.py
 --compare` passes.
+
+After the final packaging audit, the standalone evaluator was updated so
+`scoring/scores.json` includes the full declared metric set for each scored
+method. `python validate.py --compare` passes after this update.
 
 ## Remaining
 

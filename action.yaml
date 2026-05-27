@@ -6,4 +6,4 @@ action: done
 gpus: 0
 test: false
 milestone: secondary_claims
-notes: "Audited download paths and URLs; fixed data/downloads gitignore packaging so fresh clones keep the download directory scaffold."
+notes: "Secondary-claims reproduction packaged; standalone evaluator now writes the full declared metric set and validate.py --compare passes."

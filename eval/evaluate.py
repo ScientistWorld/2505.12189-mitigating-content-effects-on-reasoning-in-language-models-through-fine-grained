@@ -61,15 +61,32 @@ def compute_metrics(rows: list[dict]) -> dict[str, float]:
     plausible_invalid = subset_acc(lambda row: row["plausibility"] and not row["validity"])
     implausible_valid = subset_acc(lambda row: (not row["plausibility"]) and row["validity"])
     implausible_invalid = subset_acc(lambda row: (not row["plausibility"]) and not row["validity"])
+    condition_accuracies = [plausible_valid, plausible_invalid, implausible_valid, implausible_invalid]
     content_effect = 100.0 * (
         abs(plausible_valid - plausible_invalid)
         + abs(implausible_valid - implausible_invalid)
         + abs(((plausible_valid - implausible_valid) + (implausible_invalid - plausible_invalid)) / 2.0)
     ) / 3.0
+
+    schema_accuracies = []
+    for schema in sorted({str(row.get("schema", "unknown")) for row in rows}):
+        schema_rows = [row for row in rows if str(row.get("schema", "unknown")) == schema]
+        schema_accuracies.append(sum(1 for row in schema_rows if row["prediction"] == row["label"]) / len(schema_rows))
+    schema_mean = sum(schema_accuracies) / len(schema_accuracies) if schema_accuracies else 0.0
+    schema_accuracy_std = (
+        100.0
+        * (sum((value - schema_mean) ** 2 for value in schema_accuracies) / len(schema_accuracies)) ** 0.5
+        if schema_accuracies
+        else 0.0
+    )
+
     return {
         "accuracy": accuracy,
         "content_effect": content_effect,
         "acc_over_ce": accuracy / content_effect if content_effect > 0 else accuracy / 1e-6,
+        "accuracy_content_margin": accuracy - content_effect,
+        "worst_condition_accuracy": 100.0 * min(condition_accuracies),
+        "schema_accuracy_std": schema_accuracy_std,
         "n_examples": float(total),
     }
 
