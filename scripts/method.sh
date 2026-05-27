@@ -11,9 +11,12 @@ set -e
 cd /home/user
 
 OUT="${OUTPUT_DIR:-outputs/kcast_qwen25_1p5b}"
+MODEL_PATH="${MODEL_PATH:-data/downloads/Qwen2.5-1.5B-Instruct}"
+MODEL_NAME="${MODEL_NAME:-qwen25_1p5b}"
 
 python -m method.steering \
-  --model-path data/downloads/Qwen2.5-1.5B-Instruct \
+  --model-path "$MODEL_PATH" \
+  --model-name "$MODEL_NAME" \
   --data-dir data/syllogistic_reasoning \
   --output-dir "$OUT" \
   --train-per-category "${TRAIN_PER_CATEGORY:-40}" \

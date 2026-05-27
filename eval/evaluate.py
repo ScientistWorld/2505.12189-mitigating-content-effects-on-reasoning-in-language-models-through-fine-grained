@@ -49,12 +49,14 @@ def evaluate(predictions_paths: list[Path], scores_path: Path) -> None:
             return None
         return max(candidates.items(), key=lambda item: item[1]["acc_over_ce"])
 
+    experiments = {}
     zero_results = {}
     if "qwen25_1p5b_base" in all_metrics:
         zero_results["qwen25_1p5b_base"] = all_metrics["qwen25_1p5b_base"]
-
     if "qwen25_1p5b_caa_alpha_0p3" in all_metrics:
         zero_results["qwen25_1p5b_caa_alpha_0p3"] = all_metrics["qwen25_1p5b_caa_alpha_0p3"]
+    if zero_results:
+        experiments["qwen25_1p5b_syllogism_zero_shot"] = {"results": zero_results}
 
     fewshot_results = {}
     if "qwen25_1p5b_fewshot_base" in all_metrics:
@@ -63,12 +65,21 @@ def evaluate(predictions_paths: list[Path], scores_path: Path) -> None:
         fewshot_results["qwen25_1p5b_fewshot_caa_alpha_m1p2"] = all_metrics[
             "qwen25_1p5b_fewshot_caa_alpha_m1p2"
         ]
-
-    experiments = {}
-    if zero_results:
-        experiments["qwen25_1p5b_syllogism_zero_shot"] = {"results": zero_results}
     if fewshot_results:
         experiments["qwen25_1p5b_syllogism_few_shot"] = {"results": fewshot_results}
+
+    conditional_results = {}
+    if "qwen25_3b_base" in all_metrics:
+        conditional_results["qwen25_3b_base"] = all_metrics["qwen25_3b_base"]
+    cast_best = best_with_prefix("qwen25_3b_cast_alpha_")
+    if cast_best:
+        conditional_results["qwen25_3b_cast_best"] = cast_best[1]
+    kcast_best = best_with_prefix("qwen25_3b_kcast_alpha_")
+    if kcast_best:
+        conditional_results["qwen25_3b_kcast_best"] = kcast_best[1]
+    if conditional_results:
+        experiments["qwen25_3b_conditional_zero_shot"] = {"results": conditional_results}
+
     scores = {"experiments": experiments}
 
     scores_path.parent.mkdir(parents=True, exist_ok=True)

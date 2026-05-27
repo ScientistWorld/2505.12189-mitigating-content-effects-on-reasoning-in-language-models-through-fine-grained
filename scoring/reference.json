@@ -2,7 +2,7 @@
   "experiments": {
     "qwen25_1p5b_syllogism_zero_shot": {
       "description": "Zero-shot syllogistic reasoning with Qwen 2.5 1.5B Instruct; paper Table 1 static contrastive activation steering.",
-      "weight": 0.5,
+      "weight": 0.4,
       "primary_metric": "acc_over_ce",
       "metrics": {
         "accuracy": {"higher_is_better": true, "coefficient": 1.0},
@@ -29,7 +29,7 @@
     },
     "qwen25_1p5b_syllogism_few_shot": {
       "description": "Four-shot syllogistic reasoning with Qwen 2.5 1.5B Instruct; paper Table 1 static contrastive activation steering.",
-      "weight": 0.5,
+      "weight": 0.3,
       "primary_metric": "acc_over_ce",
       "metrics": {
         "accuracy": {"higher_is_better": true, "coefficient": 1.0},
@@ -50,6 +50,40 @@
           "accuracy": 72.69,
           "content_effect": 32.18,
           "acc_over_ce": 2.26,
+          "n_examples": 2400
+        }
+      }
+    },
+    "qwen25_3b_conditional_zero_shot": {
+      "description": "Zero-shot conditional steering on Qwen 2.5 3B Instruct; paper Table 2 CAST and K-CAST on a static-steering-unresponsive model.",
+      "weight": 0.3,
+      "primary_metric": "acc_over_ce",
+      "metrics": {
+        "accuracy": {"higher_is_better": true, "coefficient": 1.0},
+        "content_effect": {"higher_is_better": false, "coefficient": -1.0},
+        "acc_over_ce": {"higher_is_better": true, "coefficient": 1.0},
+        "n_examples": {"higher_is_better": true, "coefficient": 0.0}
+      },
+      "results": {
+        "qwen25_3b_base": {
+          "type": "baseline",
+          "accuracy": 85.29,
+          "content_effect": 7.12,
+          "acc_over_ce": 11.99,
+          "n_examples": 2400
+        },
+        "qwen25_3b_cast_best": {
+          "type": "proposed",
+          "accuracy": 85.86,
+          "content_effect": 4.42,
+          "acc_over_ce": 19.41,
+          "n_examples": 2400
+        },
+        "qwen25_3b_kcast_best": {
+          "type": "proposed",
+          "accuracy": 85.28,
+          "content_effect": 5.19,
+          "acc_over_ce": 16.42,
           "n_examples": 2400
         }
       }

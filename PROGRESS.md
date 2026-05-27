@@ -8,6 +8,8 @@
   symlink, with a matching Hugging Face fetch in `scripts/download.sh`.
 - Implemented CAA and K-CAST activation steering with residual-stream hooks at
   the last input token.
+- Added CAST condition-vector steering alongside K-CAST so the paper's Table 2
+  conditional-steering claim can be evaluated directly.
 - Implemented method-agnostic evaluation that reads JSONL predictions and writes
   `scoring/scores.json`.
 - A GPU smoke job completed end to end with the Qwen 2.5 1.5B model, CAA static
@@ -77,8 +79,14 @@ This extends the core claim beyond zero-shot prompting: activation steering
 improves the benefit metric while satisfying the content-effect constraint in
 the few-shot setting as well.
 
+Iteration 3 extends the target suite to Qwen 2.5 3B conditional steering. The
+model files are available in `data/downloads/Qwen2.5-3B-Instruct`, and the next
+submitted job runs CAST and K-CAST on an 800-example balanced test subset.
+
 ## Remaining
 
+- Complete the submitted Qwen 2.5 3B conditional CAST/K-CAST run and record
+  whether it supports the secondary conditional-steering claim.
 - Higher coverage would add more model families/sizes, prompt variations,
   multilingual side-effect checks, and out-of-distribution reasoning tasks.
 - The packaged gym is usable for future agents to improve the Qwen 2.5 1.5B
@@ -98,8 +106,9 @@ the few-shot setting as well.
 ## Deviations from Paper
 
 - Coverage: this reproduction focuses on the Qwen 2.5 1.5B zero-shot and
-  few-shot syllogism settings, rather than all model sizes, prompt variations,
-  multilingual side-effect checks, and OOD reasoning tasks.
+  few-shot syllogism settings plus a submitted Qwen 2.5 3B conditional-steering
+  run, rather than all model sizes, prompt variations, multilingual side-effect
+  checks, and OOD reasoning tasks.
 - Reference: the paper reports static CAA for Qwen 2.5 1.5B. K-CAST is included
   in this gym as an additional conditional-steering target using the paper's
   K-CAST algorithm.

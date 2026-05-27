@@ -19,6 +19,7 @@ class RunConfig:
     model_path: Path
     data_dir: Path
     output_dir: Path
+    model_name: str = "qwen25_1p5b"
     train_per_category: int = 40
     test_per_category: int = 60
     seed: int = 0
@@ -203,6 +204,23 @@ def kcast_sign(
     return 1 if vote >= 0 else -1
 
 
+def projection_similarity(activation: torch.Tensor, condition_vector: torch.Tensor) -> float:
+    """CAST similarity from the paper: cos(phi, projection of phi on psi_c)."""
+    denom = torch.dot(condition_vector, condition_vector).clamp_min(1e-12)
+    projection = (torch.dot(activation, condition_vector) / denom) * condition_vector
+    return float(F.cosine_similarity(activation.unsqueeze(0), projection.unsqueeze(0), dim=1).item())
+
+
+def cast_sign(
+    test_activation: torch.Tensor,
+    valid_condition_vector: torch.Tensor,
+    invalid_condition_vector: torch.Tensor,
+) -> int:
+    valid_similarity = projection_similarity(test_activation, valid_condition_vector)
+    invalid_similarity = projection_similarity(test_activation, invalid_condition_vector)
+    return 1 if valid_similarity > invalid_similarity else -1
+
+
 def metrics_from_records(rows: list[dict]) -> dict[str, float]:
     total = len(rows)
     correct = sum(1 for row in rows if row["prediction"] == row["label"])
@@ -281,19 +299,26 @@ def run(config: RunConfig) -> None:
     )
     vectors = compute_steering_vectors(train_records, train_acts)
 
-    # Use the middle selected layer for K-CAST condition lookup, matching the paper's
+    # Use the middle selected layer for conditional lookup, matching the paper's
     # fine-grained condition vectors while keeping runtime manageable.
     condition_layer = layers[len(layers) // 2]
     condition_acts = torch.stack(train_acts[condition_layer]).float()
     condition_labels = torch.tensor([1 if row["validity"] else -1 for row in train], dtype=torch.long)
+    valid_mask = condition_labels == 1
+    invalid_mask = condition_labels == -1
+    if not bool(valid_mask.any()) or not bool(invalid_mask.any()):
+        raise RuntimeError("CAST requires both valid and invalid condition examples")
+    valid_condition_vector = condition_acts[valid_mask].mean(dim=0)
+    invalid_condition_vector = condition_acts[invalid_mask].mean(dim=0)
 
-    mode_prefix = "qwen25_1p5b_fewshot" if config.prompt_mode == "few_shot" else "qwen25_1p5b"
+    mode_prefix = f"{config.model_name}_fewshot" if config.prompt_mode == "few_shot" else config.model_name
     methods: dict[str, list[dict]] = {
         f"{mode_prefix}_base": [],
     }
     for alpha in config.alpha_values:
         if alpha != 0.0:
             methods[f"{mode_prefix}_caa_alpha_{alpha:g}".replace("-", "m").replace(".", "p")] = []
+            methods[f"{mode_prefix}_cast_alpha_{alpha:g}".replace("-", "m").replace(".", "p")] = []
             methods[f"{mode_prefix}_kcast_alpha_{alpha:g}".replace("-", "m").replace(".", "p")] = []
 
     capture = LastTokenCapture(model, [condition_layer])
@@ -325,8 +350,38 @@ def run(config: RunConfig) -> None:
 
                 capture.clear()
                 _ = classify(model, tokenizer, row["prompt"], valid_id, invalid_id, device)
+                test_activation = capture.values[condition_layer].squeeze(0).float().cpu()
+
+                cast_condition = cast_sign(
+                    test_activation,
+                    valid_condition_vector,
+                    invalid_condition_vector,
+                )
+                cast_alpha = -cast_condition * abs(alpha)
+                cname = f"{mode_prefix}_cast_alpha_{alpha:g}".replace("-", "m").replace(".", "p")
+                cast_pred, cast_conf = predict_with_optional_steering(
+                    model,
+                    tokenizer,
+                    row["prompt"],
+                    valid_id,
+                    invalid_id,
+                    device,
+                    vectors=vectors,
+                    alpha_by_layer={layer: cast_alpha for layer in layers},
+                )
+                methods[cname].append(
+                    {
+                        **row,
+                        "prediction": cast_pred,
+                        "confidence": cast_conf,
+                        "method": cname,
+                        "cast_condition_sign": cast_condition,
+                        "effective_alpha": cast_alpha,
+                    }
+                )
+
                 sign = kcast_sign(
-                    capture.values[condition_layer].squeeze(0).float().cpu(),
+                    test_activation,
                     condition_acts,
                     condition_labels,
                     config.k,
@@ -361,6 +416,7 @@ def run(config: RunConfig) -> None:
     summary = {
         "config": {
             "model_path": str(config.model_path),
+            "model_name": config.model_name,
             "train_per_category": config.train_per_category,
             "test_per_category": config.test_per_category,
             "seed": config.seed,
@@ -384,6 +440,7 @@ def run(config: RunConfig) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--model-path", type=Path, default=Path("data/downloads/Qwen2.5-1.5B-Instruct"))
+    parser.add_argument("--model-name", type=str, default="qwen25_1p5b")
     parser.add_argument("--data-dir", type=Path, default=Path("data/syllogistic_reasoning"))
     parser.add_argument("--output-dir", type=Path, default=Path("outputs/kcast_qwen25_1p5b"))
     parser.add_argument("--train-per-category", type=int, default=40)

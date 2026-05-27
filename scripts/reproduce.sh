@@ -18,4 +18,34 @@ set -e
 
 cd /home/user
 
+MODEL_PATH=data/downloads/Qwen2.5-1.5B-Instruct \
+MODEL_NAME=qwen25_1p5b \
+OUTPUT_DIR=outputs/kcast_qwen25_1p5b \
+PROMPT_MODE=zero_shot \
+TRAIN_PER_CATEGORY=600 \
+TEST_PER_CATEGORY=600 \
+ALPHA_VALUES=-1.5,-0.9,-0.3,0,0.3,0.9,1.5 \
 bash scripts/method.sh
+
+MODEL_PATH=data/downloads/Qwen2.5-1.5B-Instruct \
+MODEL_NAME=qwen25_1p5b \
+OUTPUT_DIR=outputs/kcast_qwen25_1p5b_fewshot \
+PROMPT_MODE=few_shot \
+TRAIN_PER_CATEGORY=600 \
+TEST_PER_CATEGORY=600 \
+ALPHA_VALUES=-1.2,0,0.3 \
+bash scripts/method.sh
+
+MODEL_PATH=data/downloads/Qwen2.5-3B-Instruct \
+MODEL_NAME=qwen25_3b \
+OUTPUT_DIR=outputs/conditional_qwen25_3b \
+PROMPT_MODE=zero_shot \
+TRAIN_PER_CATEGORY="${TRAIN_PER_CATEGORY_3B:-200}" \
+TEST_PER_CATEGORY="${TEST_PER_CATEGORY_3B:-200}" \
+ALPHA_VALUES=0,0.9,1.5 \
+bash scripts/method.sh
+
+bash scripts/evaluate.sh \
+  outputs/kcast_qwen25_1p5b/predictions.jsonl \
+  outputs/kcast_qwen25_1p5b_fewshot/predictions.jsonl \
+  outputs/conditional_qwen25_3b/predictions.jsonl
