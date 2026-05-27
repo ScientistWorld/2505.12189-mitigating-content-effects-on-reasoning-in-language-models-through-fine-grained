@@ -3,22 +3,22 @@
     "qwen25_1p5b_syllogism_zero_shot": {
       "results": {
         "qwen25_1p5b_base": {
-          "acc_over_ce": 2.0373134328358207,
-          "accuracy": 75.83333333333333,
-          "content_effect": 37.22222222222222,
-          "n_examples": 240.0
+          "acc_over_ce": 2.186131386861314,
+          "accuracy": 74.875,
+          "content_effect": 34.24999999999999,
+          "n_examples": 2400.0
         },
         "qwen25_1p5b_caa_alpha_0p3": {
-          "acc_over_ce": 2.7000000000000006,
-          "accuracy": 78.75,
-          "content_effect": 29.16666666666666,
-          "n_examples": 240.0
+          "acc_over_ce": 2.185575364667747,
+          "accuracy": 74.91666666666667,
+          "content_effect": 34.27777777777778,
+          "n_examples": 2400.0
         },
         "qwen25_1p5b_kcast": {
-          "acc_over_ce": 3.0154639175257736,
-          "accuracy": 81.25,
-          "content_effect": 26.944444444444443,
-          "n_examples": 240.0
+          "acc_over_ce": 2.1926829268292685,
+          "accuracy": 74.91666666666667,
+          "content_effect": 34.166666666666664,
+          "n_examples": 2400.0
         }
       }
     }
