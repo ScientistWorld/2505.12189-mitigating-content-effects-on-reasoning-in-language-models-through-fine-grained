@@ -58,7 +58,4 @@
   improved to 83.46 accuracy and 18.86 content effect.
 
 ## Stop Justification
-- Stopped at `core_claim_plus`: the core activation-steering claim is reproduced
-  at the paper's test size for Qwen 2.5 1.5B, and the environment is packaged.
-  Remaining paper coverage would require additional model families/sizes and
-  secondary robustness/OOD experiments.
+- Completed at milestone `core_claim_plus`.
