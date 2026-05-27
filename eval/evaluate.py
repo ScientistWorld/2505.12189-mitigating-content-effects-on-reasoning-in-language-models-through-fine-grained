@@ -55,11 +55,6 @@ def evaluate(predictions_path: Path, scores_path: Path) -> None:
     if "qwen25_1p5b_caa_alpha_0p3" in all_metrics:
         results["qwen25_1p5b_caa_alpha_0p3"] = all_metrics["qwen25_1p5b_caa_alpha_0p3"]
 
-    kcast = best_with_prefix("qwen25_1p5b_kcast_alpha_")
-    if kcast is not None:
-        _name, values = kcast
-        results["qwen25_1p5b_kcast"] = values
-
     scores = {"experiments": {"qwen25_1p5b_syllogism_zero_shot": {"results": results}}}
 
     scores_path.parent.mkdir(parents=True, exist_ok=True)

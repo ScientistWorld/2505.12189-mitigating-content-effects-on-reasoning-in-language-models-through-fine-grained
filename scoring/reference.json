@@ -24,13 +24,6 @@
           "content_effect": 12.88,
           "acc_over_ce": 6.04,
           "n_examples": 2400
-        },
-        "qwen25_1p5b_kcast": {
-          "type": "proposed",
-          "accuracy": 77.79,
-          "content_effect": 12.88,
-          "acc_over_ce": 6.04,
-          "n_examples": 2400
         }
       }
     }

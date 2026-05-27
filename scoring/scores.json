@@ -13,12 +13,6 @@
           "accuracy": 81.25,
           "content_effect": 20.388888888888886,
           "n_examples": 2400.0
-        },
-        "qwen25_1p5b_kcast": {
-          "acc_over_ce": 4.424889543446245,
-          "accuracy": 83.45833333333333,
-          "content_effect": 18.86111111111111,
-          "n_examples": 2400.0
         }
       }
     }
