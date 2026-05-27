@@ -6,4 +6,4 @@ action: done
 gpus: 0
 test: false
 milestone: secondary_claims
-notes: "Secondary-claims reproduction packaged; standalone evaluator now writes the full declared metric set and validate.py --compare passes."
+notes: "Final verification passed; method-agnostic docs and evaluator score-surface checks were tightened."

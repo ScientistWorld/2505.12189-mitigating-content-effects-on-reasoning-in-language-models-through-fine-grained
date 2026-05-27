@@ -23,6 +23,24 @@ CANONICAL_METHODS = {
     },
 }
 
+KNOWN_SWEEP_PREFIXES = {
+    "qwen25_1p5b_syllogism_zero_shot": (
+        "qwen25_1p5b_caa_alpha_",
+        "qwen25_1p5b_cast_alpha_",
+        "qwen25_1p5b_kcast_alpha_",
+    ),
+    "qwen25_1p5b_syllogism_few_shot": (
+        "qwen25_1p5b_fewshot_caa_alpha_",
+        "qwen25_1p5b_fewshot_cast_alpha_",
+        "qwen25_1p5b_fewshot_kcast_alpha_",
+    ),
+    "qwen25_3b_conditional_zero_shot": (
+        "qwen25_3b_caa_alpha_",
+        "qwen25_3b_cast_alpha_",
+        "qwen25_3b_kcast_alpha_",
+    ),
+}
+
 
 def infer_experiment(row: dict, predictions_path: Path) -> str | None:
     if row.get("experiment"):
@@ -91,6 +109,10 @@ def compute_metrics(rows: list[dict]) -> dict[str, float]:
     }
 
 
+def is_known_sweep_method(experiment: str, method_name: str) -> bool:
+    return any(method_name.startswith(prefix) for prefix in KNOWN_SWEEP_PREFIXES.get(experiment, ()))
+
+
 def evaluate(predictions_paths: list[Path], scores_path: Path) -> None:
     grouped: dict[str, dict[str, list[dict]]] = {}
     for predictions_path in predictions_paths:
@@ -120,10 +142,19 @@ def evaluate(predictions_paths: list[Path], scores_path: Path) -> None:
         canonical = CANONICAL_METHODS.get(experiment)
         if canonical is None:
             experiments[experiment] = {"results": dict(all_metrics)}
-        else:
-            experiments[experiment] = {
-                "results": {name: values for name, values in all_metrics.items() if name in canonical}
-            }
+            continue
+        unknown = sorted(
+            name for name in all_metrics
+            if name not in canonical and not is_known_sweep_method(experiment, name)
+        )
+        if unknown:
+            raise ValueError(
+                f"unexpected method(s) for {experiment}: {', '.join(unknown)}. "
+                "Use a declared score_as key or add the method to scoring/reference.json."
+            )
+        experiments[experiment] = {
+            "results": {name: values for name, values in all_metrics.items() if name in canonical}
+        }
 
     conditional_metrics = metrics_by_experiment.get("qwen25_3b_conditional_zero_shot", {})
     cast_best = best_with_prefix(conditional_metrics, "qwen25_3b_cast_alpha_")

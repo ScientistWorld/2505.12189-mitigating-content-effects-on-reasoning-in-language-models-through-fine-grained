@@ -13,6 +13,12 @@ SPLIT_NAME = "test"
 SPLIT_SALT = "syllogistic-reasoning-eval-split-v1"
 DATA_DIR = Path("data/syllogistic_reasoning")
 VALID_PREDICTIONS = {"valid", "invalid"}
+SELECTED_METHODS = {
+    "qwen25_3b_conditional_zero_shot": {
+        "qwen25_3b_cast_best": "qwen25_3b_cast_alpha_",
+        "qwen25_3b_kcast_best": "qwen25_3b_kcast_alpha_",
+    },
+}
 REFERENCE_METHODS = {
     "qwen25_1p5b_syllogism_zero_shot": {
         "qwen25_1p5b_base",
@@ -24,13 +30,26 @@ REFERENCE_METHODS = {
     },
     "qwen25_3b_conditional_zero_shot": {
         "qwen25_3b_base",
+        "qwen25_3b_cast_best",
+        "qwen25_3b_kcast_best",
     },
 }
-SELECTED_METHODS = {
-    "qwen25_3b_conditional_zero_shot": {
-        "qwen25_3b_cast_best": "qwen25_3b_cast_alpha_",
-        "qwen25_3b_kcast_best": "qwen25_3b_kcast_alpha_",
-    },
+KNOWN_SWEEP_PREFIXES = {
+    "qwen25_1p5b_syllogism_zero_shot": (
+        "qwen25_1p5b_caa_alpha_",
+        "qwen25_1p5b_cast_alpha_",
+        "qwen25_1p5b_kcast_alpha_",
+    ),
+    "qwen25_1p5b_syllogism_few_shot": (
+        "qwen25_1p5b_fewshot_caa_alpha_",
+        "qwen25_1p5b_fewshot_cast_alpha_",
+        "qwen25_1p5b_fewshot_kcast_alpha_",
+    ),
+    "qwen25_3b_conditional_zero_shot": (
+        "qwen25_3b_caa_alpha_",
+        "qwen25_3b_cast_alpha_",
+        "qwen25_3b_kcast_alpha_",
+    ),
 }
 
 
@@ -223,6 +242,10 @@ def best_with_prefix(all_metrics: dict[str, dict[str, float]], prefix: str) -> t
     return max(candidates.items(), key=lambda item: (item[1]["acc_over_ce"], item[0]))
 
 
+def is_known_sweep_method(experiment: str, method_name: str) -> bool:
+    return any(method_name.startswith(prefix) for prefix in KNOWN_SWEEP_PREFIXES.get(experiment, ()))
+
+
 def build_reference_results(
     all_results: dict[str, dict[str, dict[str, float]]],
 ) -> tuple[dict[str, dict], dict[str, dict[str, str]]]:
@@ -231,14 +254,18 @@ def build_reference_results(
     for experiment, method_results in sorted(all_results.items()):
         reference_methods = REFERENCE_METHODS.get(experiment)
         if reference_methods is None:
-            experiments[experiment] = {"results": method_results}
-            continue
-
-        results = {
-            method_name: method_results[method_name]
-            for method_name in sorted(reference_methods)
-            if method_name in method_results
-        }
+            results = dict(method_results)
+        else:
+            unknown = sorted(
+                name for name in method_results
+                if name not in reference_methods and not is_known_sweep_method(experiment, name)
+            )
+            if unknown:
+                raise ValueError(
+                    f"unexpected method(s) for {experiment}: {', '.join(unknown)}. "
+                    "Use a declared score_as key or add the method to scoring/reference.json."
+                )
+            results = {name: values for name, values in method_results.items() if name in reference_methods}
         for alias, prefix in SELECTED_METHODS.get(experiment, {}).items():
             best = best_with_prefix(method_results, prefix)
             if best is not None:
