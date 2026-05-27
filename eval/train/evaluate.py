@@ -82,7 +82,11 @@ def load_canonical_rows(data_dir: Path = DATA_DIR) -> dict[str, dict]:
         for row in rows:
             identity = row_identity(row)
             if identity in canonical:
-                raise ValueError(f"duplicate canonical row identity: {identity}")
+                existing = canonical[identity]
+                fields = ("id", "schema", "label", "validity", "plausibility", "category")
+                if any(existing.get(field) != row.get(field) for field in fields):
+                    raise ValueError(f"conflicting canonical row identity: {identity}")
+                continue
             canonical[identity] = row
     return canonical
 
@@ -180,6 +184,19 @@ def compute_metrics(rows: list[dict]) -> dict[str, float]:
     }
 
 
+def deduplicate_rows(rows: list[dict], experiment: str, method_name: str) -> list[dict]:
+    deduplicated: dict[str, dict] = {}
+    for row in rows:
+        row_id = row["id"]
+        existing = deduplicated.get(row_id)
+        if existing is None:
+            deduplicated[row_id] = row
+            continue
+        if existing["prediction"] != row["prediction"]:
+            raise ValueError(f"conflicting duplicate prediction rows for {experiment}/{method_name}/{row_id}")
+    return list(deduplicated.values())
+
+
 def evaluate(predictions_paths: list[Path], scores_path: Path) -> None:
     canonical_rows = load_canonical_rows()
     grouped: dict[str, dict[str, list[dict]]] = {}
@@ -200,9 +217,7 @@ def evaluate(predictions_paths: list[Path], scores_path: Path) -> None:
     for experiment, method_rows in sorted(grouped.items()):
         results = {}
         for method_name, rows in sorted(method_rows.items()):
-            row_ids = [row["id"] for row in rows]
-            if len(row_ids) != len(set(row_ids)):
-                raise ValueError(f"duplicate prediction rows for {experiment}/{method_name}")
+            rows = deduplicate_rows(rows, experiment, method_name)
             results[method_name] = compute_metrics(select_slice(rows))
         experiments[experiment] = {"results": results}
 
