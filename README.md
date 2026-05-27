@@ -66,29 +66,56 @@ the activation-collection, CAA, and K-CAST computations unchanged.
 
 # Evaluation
 
-Evaluation reads prediction artifacts written by a method and does not import
-method code. The expected artifact is JSONL with one row per prediction,
-including `method`, `label`, `prediction`, `validity`, and `plausibility`.
+Evaluation is artifact-based. A method writes a JSONL prediction file, and the
+evaluator reads that file without importing or executing the method itself.
+Each row must identify the example and include at least:
 
-The main experiment is zero-shot syllogistic reasoning with Qwen 2.5 1.5B
-Instruct on a balanced subset of the paper's released syllogism dataset.
-Additional packaged targets cover the same model with four in-context examples
-and a Qwen 2.5 3B conditional-steering setting.
+- `method`: name of the submitted system or variant.
+- `prediction`: normalized label, either `valid` or `invalid`.
+- `label`: gold formal-validity label, if available in the artifact.
+- `validity`: boolean gold validity metadata.
+- `plausibility`: boolean content-plausibility metadata.
 
-Metrics:
+The evaluator canonicalizes examples against the provided dataset metadata, so
+additional method-specific fields are ignored. The standard command is:
 
-- `accuracy`: percent of examples where the predicted validity label matches
+```bash
+bash scripts/evaluate.sh <predictions.jsonl> [...]
+```
+
+## Experiments
+
+The packaged benchmark contains three scored syllogistic-reasoning settings:
+
+- `qwen25_1p5b_syllogism_zero_shot`: no demonstrations in the prompt.
+- `qwen25_1p5b_syllogism_few_shot`: four labeled demonstrations in the prompt.
+- `qwen25_3b_conditional_zero_shot`: a second model-size setting for the same
+  no-demonstration task.
+
+These names describe fixed evaluation conditions and artifact routing only.
+They do not require any particular implementation strategy.
+
+## Metrics
+
+- `accuracy`: percentage of examples where the predicted validity label matches
   the gold formal-validity label.
-- `content_effect`: lower is better. It averages three absolute accuracy gaps:
-  plausible vs implausible, valid vs invalid among plausible examples, and valid
-  vs invalid among implausible examples.
-- `acc_over_ce`: higher is better. This is the paper's composite objective,
-  rewarding high accuracy and low content effect.
-- `n_examples`: number of evaluated test examples.
+- `content_effect`: lower is better. It averages absolute accuracy gaps across
+  plausibility and validity subgroups, measuring how much predictions depend on
+  semantic plausibility rather than formal structure.
+- `acc_over_ce`: higher is better. Accuracy divided by content effect, used as
+  the primary accuracy-versus-bias trade-off metric.
+- `accuracy_content_margin`: higher is better. Accuracy minus content effect,
+  a bounded companion to the ratio.
+- `worst_condition_accuracy`: higher is better. Lowest accuracy among the four
+  plausibility/validity groups, discouraging systems that only solve easy cases.
+- `schema_accuracy_std`: lower is better. Standard deviation of accuracy across
+  syllogistic schemas, penalizing narrow schema-specific behavior.
+- `n_examples`: number of scored examples, reported for auditability with zero
+  scoring weight.
 
-The core claim is supported when activation steering improves `acc_over_ce`
-over the unsteered model, ideally by increasing accuracy and reducing
-`content_effect`.
+A strong system improves the primary metric while maintaining both the benefit
+metric (`accuracy`) and the constraint metrics (`content_effect`,
+`worst_condition_accuracy`, and `schema_accuracy_std`).
 
 ---
 
@@ -313,6 +340,39 @@ over the unsteered model, ideally by increasing accuracy and reducing
 ### Iteration 7: gpt-5.5 (packager)
 - **Milestone**: `secondary_claims` | **Status**: done
 - **Working time**: 2m | **GPU**: 0.0h
+- **Jobs**: 8 total (7 completed, 1 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-05-27 16:34] - core_claim_plus
+- Existing zero-shot and four-shot Qwen 2.5 1.5B runs reproduce the core
+  accuracy/content-effect trade-off.
+- Added the next conditional-steering target for Qwen 2.5 3B, but it is not
+  counted until the submitted job finishes successfully.
+
+### [2026-05-27 17:40] - core_claim
+- Audited the inherited workspace and kept the active milestone at `core_claim`
+  until the conditional target has a real score artifact.
+- Fixed conditional steering to select CAST/K-CAST signs separately at each
+  intervention layer, matching the upstream hook-level procedure more closely.
+- Updated prediction artifacts to carry experiment metadata for reusable
+  evaluation routing.
+
+### [2026-05-27 17:57] - secondary_claims
+- Job `368947db-bf2` completed the audited Qwen 2.5 3B conditional-steering
+  experiment on 800 balanced test examples.
+- CAST improved Acc/CE from 8.91 to 15.11 by reducing content effect from 9.92
+  to 5.75 while keeping accuracy high.
+- K-CAST improved Acc/CE to 22.03, with 93.62 accuracy and 4.25 content effect,
+  supporting the paper's secondary conditional-steering claim.
+- `python validate.py --compare` passes with all three packaged experiments.
+
+</details>
+
+### Iteration 8: gpt-5.5 (verifier)
+- **Milestone**: `secondary_claims` | **Status**: done
+- **Working time**: 8m | **GPU**: 0.0h
 - **Jobs**: 8 total (7 completed, 1 failed)
 
 <details>
