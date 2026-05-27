@@ -27,8 +27,6 @@
 #   milestone: core_claim
 #   notes: "Reproduced the core claim. Environment packaged."
 
-action: submit
-gpus: 1
-test: false
+action: done
 milestone: core_claim_plus
-notes: "Re-run paper-scale Qwen2.5-1.5B after aligning prompt formatting, scheme-balanced split, content-effect metric, and steering hook behavior with the released code."
+notes: "Core claim reproduced at paper test size for Qwen2.5-1.5B; environment, scripts, scoring, and documentation are packaged."

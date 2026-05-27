@@ -49,5 +49,16 @@
 - Keeping the milestone at `core_claim_plus` from the successful subset
   experiments while re-running the corrected paper-scale configuration.
 
+### [2026-05-27 16:32] - core_claim_plus
+- Completed corrected paper-scale job `2afa9708-533` with 2,400 training and
+  2,400 test examples.
+- The base model scored 80.75 accuracy, 21.72 content effect, and 3.72
+  accuracy/content-effect ratio.
+- CAA at alpha 0.3 improved to 81.25 accuracy and 20.39 content effect; K-CAST
+  improved to 83.46 accuracy and 18.86 content effect.
+
 ## Stop Justification
-- Not stopped; the corrected paper-scale configuration is being submitted.
+- Stopped at `core_claim_plus`: the core activation-steering claim is reproduced
+  at the paper's test size for Qwen 2.5 1.5B, and the environment is packaged.
+  Remaining paper coverage would require additional model families/sizes and
+  secondary robustness/OOD experiments.

@@ -12,6 +12,8 @@
   `scoring/scores.json`.
 - A GPU smoke job completed end to end with the Qwen 2.5 1.5B model, CAA static
   steering, and K-CAST steering.
+- A corrected paper-scale run completed with 2,400 training and 2,400 test
+  examples for the Qwen 2.5 1.5B zero-shot setting.
 
 ## Results
 
@@ -46,15 +48,27 @@ found reproduction mismatches: the data split was balanced only by broad
 condition rather than by syllogistic scheme, the prompt template differed from
 the released implementation, and the reusable evaluator used a different
 content-effect cross term than the paper's code. These have been corrected and
-the paper-scale run is being repeated.
+the paper-scale run was repeated.
+
+Job `2afa9708-533` repeated the paper-scale run after those corrections:
+
+| Method | Accuracy | Content effect | Accuracy / CE | Test examples |
+|---|---:|---:|---:|---:|
+| Qwen 2.5 1.5B base | 80.75 | 21.72 | 3.72 | 2400 |
+| CAA alpha 0.3 | 81.25 | 20.39 | 3.99 | 2400 |
+| K-CAST best tested alpha | 83.46 | 18.86 | 4.42 | 2400 |
+
+This full-size result supports the paper's central claim: activation steering
+improves formal-validity accuracy while reducing content effect. The reproduced
+Acc/CE values remain below the paper's reported Qwen 2.5 1.5B numbers, but the
+direction and constraint trade-off are consistent.
 
 ## Remaining
 
-- Run the GPU job and inspect `scoring/scores.json`.
-- Re-run the paper-scale 2,400-example test split after aligning the split,
-  prompt, and content-effect metric with the released implementation.
-- If the full-scale run still leaves budget, add another model size or layer
-  scope ablation.
+- Higher coverage would add more model families/sizes, prompt variations,
+  multilingual side-effect checks, and out-of-distribution reasoning tasks.
+- The packaged gym is usable for future agents to improve the Qwen 2.5 1.5B
+  syllogism setting through `scripts/reproduce.sh` and `scripts/evaluate.sh`.
 
 ## Issues
 
@@ -69,7 +83,9 @@ the paper-scale run is being repeated.
 
 ## Deviations from Paper
 
-- Scale: the first job uses fewer than the paper's 2,400 train and 2,400 test
-  examples to validate the pipeline on a test node. The algorithmic procedure is
-  unchanged: collect activations, compute contrastive steering vectors, and run
-  static plus K-CAST activation steering.
+- Coverage: this reproduction focuses on the Qwen 2.5 1.5B zero-shot
+  syllogism setting, rather than all model sizes, ICL variants, prompt
+  variations, multilingual side-effect checks, and OOD reasoning tasks.
+- Reference: the paper reports static CAA for Qwen 2.5 1.5B. K-CAST is included
+  in this gym as an additional conditional-steering target using the paper's
+  K-CAST algorithm.
