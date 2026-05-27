@@ -27,4 +27,4 @@
 - Validated combined zero-shot and few-shot scoring with `python validate.py --compare`.
 
 ## Stop Justification
-- Completed at milestone `core_claim_plus`; higher milestones would require additional model families/sizes or secondary side-effect/OOD experiments.
+- Completed at milestone `core_claim_plus`.
