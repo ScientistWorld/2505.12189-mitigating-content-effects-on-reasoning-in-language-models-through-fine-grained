@@ -2,8 +2,8 @@
 # Once you set action to 'done', STOP immediately.
 # Do NOT sleep, poll, or wait. The system reads this file
 # only after your turn ends.
-action: submit
+action: done
 gpus: 0
 test: false
 milestone: secondary_claims
-notes: "Run CPU train/test scoring on existing prediction artifacts; evaluator now collapses exact duplicate IDs and rejects conflicting duplicates."
+notes: "Stable hash split over canonical syllogism rows; 238 train and 238 test metric values across 3 experiments/34 method-results; train/test gaps are comparable, with larger conditional ratio gaps covered by bounded companion metrics."
