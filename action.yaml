@@ -6,4 +6,4 @@ action: done
 gpus: 0
 test: false
 milestone: secondary_claims
-notes: "Stable hash split over canonical syllogism rows; 238 train and 238 test metric values across 3 experiments/34 method-results; train/test gaps are comparable, with larger conditional ratio gaps covered by bounded companion metrics."
+notes: "Stable hash split over canonical syllogism rows; 49 train and 49 test metric values across 3 experiments/7 reference methods; conditional best aliases use train-selected alpha sources and test scores the same sources."

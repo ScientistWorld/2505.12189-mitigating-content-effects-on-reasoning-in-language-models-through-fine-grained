@@ -13,6 +13,25 @@ SPLIT_NAME = "test"
 SPLIT_SALT = "syllogistic-reasoning-eval-split-v1"
 DATA_DIR = Path("data/syllogistic_reasoning")
 VALID_PREDICTIONS = {"valid", "invalid"}
+REFERENCE_METHODS = {
+    "qwen25_1p5b_syllogism_zero_shot": {
+        "qwen25_1p5b_base",
+        "qwen25_1p5b_caa_alpha_0p3",
+    },
+    "qwen25_1p5b_syllogism_few_shot": {
+        "qwen25_1p5b_fewshot_base",
+        "qwen25_1p5b_fewshot_caa_alpha_m1p2",
+    },
+    "qwen25_3b_conditional_zero_shot": {
+        "qwen25_3b_base",
+    },
+}
+SELECTED_METHODS = {
+    "qwen25_3b_conditional_zero_shot": {
+        "qwen25_3b_cast_best": "qwen25_3b_cast_alpha_",
+        "qwen25_3b_kcast_best": "qwen25_3b_kcast_alpha_",
+    },
+}
 
 
 def iter_jsonl(path: Path) -> Iterable[dict]:
@@ -197,7 +216,40 @@ def deduplicate_rows(rows: list[dict], experiment: str, method_name: str) -> lis
     return list(deduplicated.values())
 
 
-def read_expected_results(train_scores_path: Path) -> dict[str, set[str]] | None:
+def best_with_prefix(all_metrics: dict[str, dict[str, float]], prefix: str) -> tuple[str, dict[str, float]] | None:
+    candidates = {name: vals for name, vals in all_metrics.items() if name.startswith(prefix)}
+    if not candidates:
+        return None
+    return max(candidates.items(), key=lambda item: (item[1]["acc_over_ce"], item[0]))
+
+
+def build_reference_results(
+    all_results: dict[str, dict[str, dict[str, float]]],
+) -> tuple[dict[str, dict], dict[str, dict[str, str]]]:
+    experiments = {}
+    selected_sources: dict[str, dict[str, str]] = {}
+    for experiment, method_results in sorted(all_results.items()):
+        reference_methods = REFERENCE_METHODS.get(experiment)
+        if reference_methods is None:
+            experiments[experiment] = {"results": method_results}
+            continue
+
+        results = {
+            method_name: method_results[method_name]
+            for method_name in sorted(reference_methods)
+            if method_name in method_results
+        }
+        for alias, prefix in SELECTED_METHODS.get(experiment, {}).items():
+            best = best_with_prefix(method_results, prefix)
+            if best is not None:
+                selected_name, selected_metrics = best
+                results[alias] = selected_metrics
+                selected_sources.setdefault(experiment, {})[alias] = selected_name
+        experiments[experiment] = {"results": results}
+    return experiments, selected_sources
+
+
+def read_expected_results(train_scores_path: Path) -> tuple[dict[str, set[str]], dict[str, dict[str, str]]] | None:
     if not train_scores_path.exists():
         return None
     with train_scores_path.open("r", encoding="utf-8") as handle:
@@ -206,11 +258,12 @@ def read_expected_results(train_scores_path: Path) -> dict[str, set[str]] | None
     expected: dict[str, set[str]] = {}
     for experiment, payload in train_scores.get("experiments", {}).items():
         expected[experiment] = set(payload.get("results", {}))
-    return expected
+    selected_sources = train_scores.get("metadata", {}).get("selected_methods", {})
+    return expected, selected_sources
 
 
 def evaluate(predictions_paths: list[Path], scores_path: Path, train_scores_path: Path) -> None:
-    expected = read_expected_results(train_scores_path)
+    expected_payload = read_expected_results(train_scores_path)
     canonical_rows = load_canonical_rows()
     grouped: dict[str, dict[str, list[dict]]] = {}
     for predictions_path in predictions_paths:
@@ -233,27 +286,31 @@ def evaluate(predictions_paths: list[Path], scores_path: Path, train_scores_path
             rows = deduplicate_rows(rows, experiment, method_name)
             all_results[experiment][method_name] = compute_metrics(select_slice(rows))
 
-    if expected is None:
-        experiments = {
-            experiment: {"results": results}
-            for experiment, results in sorted(all_results.items())
-        }
+    if expected_payload is None:
+        experiments, selected_sources = build_reference_results(all_results)
     else:
+        expected, selected_sources = expected_payload
         experiments = {}
         for experiment, method_names in sorted(expected.items()):
             available = all_results.get(experiment, {})
-            missing = sorted(method_names - set(available))
+            selected_for_experiment = selected_sources.get(experiment, {})
+            available_names = set(available) | set(selected_for_experiment)
+            missing = sorted(method_names - available_names)
             if missing:
                 raise ValueError(
                     f"test predictions are missing methods from {train_scores_path}: "
                     f"{experiment}: {', '.join(missing)}"
                 )
-            experiments[experiment] = {
-                "results": {
-                    method_name: available[method_name]
-                    for method_name in sorted(method_names)
-                }
-            }
+            results = {}
+            for method_name in sorted(method_names):
+                source_name = selected_for_experiment.get(method_name, method_name)
+                if source_name not in available:
+                    raise ValueError(
+                        f"test predictions are missing selected source {source_name} "
+                        f"for {experiment}/{method_name}"
+                    )
+                results[method_name] = available[source_name]
+            experiments[experiment] = {"results": results}
 
     scores = {
         "metadata": {
@@ -261,7 +318,8 @@ def evaluate(predictions_paths: list[Path], scores_path: Path, train_scores_path
             "split": "stable_hash_balanced_by_category",
             "split_salt": SPLIT_SALT,
             "prediction_files": [str(path) for path in predictions_paths],
-            "matched_train_scores": str(train_scores_path) if expected is not None else None,
+            "matched_train_scores": str(train_scores_path) if expected_payload is not None else None,
+            "selected_methods": selected_sources,
         },
         "experiments": experiments,
     }

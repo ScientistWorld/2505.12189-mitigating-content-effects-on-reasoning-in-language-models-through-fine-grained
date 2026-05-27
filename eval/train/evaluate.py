@@ -13,6 +13,25 @@ SPLIT_NAME = "train"
 SPLIT_SALT = "syllogistic-reasoning-eval-split-v1"
 DATA_DIR = Path("data/syllogistic_reasoning")
 VALID_PREDICTIONS = {"valid", "invalid"}
+REFERENCE_METHODS = {
+    "qwen25_1p5b_syllogism_zero_shot": {
+        "qwen25_1p5b_base",
+        "qwen25_1p5b_caa_alpha_0p3",
+    },
+    "qwen25_1p5b_syllogism_few_shot": {
+        "qwen25_1p5b_fewshot_base",
+        "qwen25_1p5b_fewshot_caa_alpha_m1p2",
+    },
+    "qwen25_3b_conditional_zero_shot": {
+        "qwen25_3b_base",
+    },
+}
+SELECTED_METHODS = {
+    "qwen25_3b_conditional_zero_shot": {
+        "qwen25_3b_cast_best": "qwen25_3b_cast_alpha_",
+        "qwen25_3b_kcast_best": "qwen25_3b_kcast_alpha_",
+    },
+}
 
 
 def iter_jsonl(path: Path) -> Iterable[dict]:
@@ -197,6 +216,39 @@ def deduplicate_rows(rows: list[dict], experiment: str, method_name: str) -> lis
     return list(deduplicated.values())
 
 
+def best_with_prefix(all_metrics: dict[str, dict[str, float]], prefix: str) -> tuple[str, dict[str, float]] | None:
+    candidates = {name: vals for name, vals in all_metrics.items() if name.startswith(prefix)}
+    if not candidates:
+        return None
+    return max(candidates.items(), key=lambda item: (item[1]["acc_over_ce"], item[0]))
+
+
+def build_reference_results(
+    all_results: dict[str, dict[str, dict[str, float]]],
+) -> tuple[dict[str, dict], dict[str, dict[str, str]]]:
+    experiments = {}
+    selected_sources: dict[str, dict[str, str]] = {}
+    for experiment, method_results in sorted(all_results.items()):
+        reference_methods = REFERENCE_METHODS.get(experiment)
+        if reference_methods is None:
+            experiments[experiment] = {"results": method_results}
+            continue
+
+        results = {
+            method_name: method_results[method_name]
+            for method_name in sorted(reference_methods)
+            if method_name in method_results
+        }
+        for alias, prefix in SELECTED_METHODS.get(experiment, {}).items():
+            best = best_with_prefix(method_results, prefix)
+            if best is not None:
+                selected_name, selected_metrics = best
+                results[alias] = selected_metrics
+                selected_sources.setdefault(experiment, {})[alias] = selected_name
+        experiments[experiment] = {"results": results}
+    return experiments, selected_sources
+
+
 def evaluate(predictions_paths: list[Path], scores_path: Path) -> None:
     canonical_rows = load_canonical_rows()
     grouped: dict[str, dict[str, list[dict]]] = {}
@@ -213,13 +265,14 @@ def evaluate(predictions_paths: list[Path], scores_path: Path) -> None:
                 canonicalize_row(row, canonical_rows, predictions_path)
             )
 
-    experiments = {}
+    all_results = {}
     for experiment, method_rows in sorted(grouped.items()):
-        results = {}
+        all_results[experiment] = {}
         for method_name, rows in sorted(method_rows.items()):
             rows = deduplicate_rows(rows, experiment, method_name)
-            results[method_name] = compute_metrics(select_slice(rows))
-        experiments[experiment] = {"results": results}
+            all_results[experiment][method_name] = compute_metrics(select_slice(rows))
+
+    experiments, selected_sources = build_reference_results(all_results)
 
     scores = {
         "metadata": {
@@ -227,6 +280,7 @@ def evaluate(predictions_paths: list[Path], scores_path: Path) -> None:
             "split": "stable_hash_balanced_by_category",
             "split_salt": SPLIT_SALT,
             "prediction_files": [str(path) for path in predictions_paths],
+            "selected_methods": selected_sources,
         },
         "experiments": experiments,
     }
