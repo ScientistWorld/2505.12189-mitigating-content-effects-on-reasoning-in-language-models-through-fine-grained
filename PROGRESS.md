@@ -13,8 +13,9 @@
 
 ## Results
 
-No compute job has completed yet. The first submitted job is a balanced subset
-smoke run for the core Qwen 2.5 1.5B zero-shot experiment.
+The first compute job built the container and installed dependencies, but failed
+before model execution. The `--alpha-values` argument began with a negative
+number, so `argparse` parsed it as an option instead of as the alpha list.
 
 ## Remaining
 
@@ -30,6 +31,9 @@ smoke run for the core Qwen 2.5 1.5B zero-shot experiment.
   touching it and stage specific reproduction files only.
 - The paper URL in the PDF/markdown has spaces from conversion; the actual public
   repository is `https://github.com/neuro-symbolic-ai/steering_content_effects`.
+- Job `4425d953-e1e` failed before running the method because the alpha grid
+  contained negative values passed as a separate CLI token. Fixed scripts to use
+  `--alpha-values=...` so negative alpha values are parsed correctly.
 
 ## Deviations from Paper
 
@@ -37,4 +41,3 @@ smoke run for the core Qwen 2.5 1.5B zero-shot experiment.
   examples to validate the pipeline on a test node. The algorithmic procedure is
   unchanged: collect activations, compute contrastive steering vectors, and run
   static plus K-CAST activation steering.
-

@@ -21,5 +21,10 @@
 - Added dataset, method, evaluation, scripts, environment setup, and scoring
   metadata needed for the first GPU job.
 
+### [2026-05-27 15:19] - none
+- Reviewed failed smoke job `4425d953-e1e`.
+- Fixed alpha-grid CLI parsing so negative steering coefficients are passed
+  correctly to the method implementation.
+
 ## Stop Justification
-- Not stopped; first method execution job is being submitted.
+- Not stopped; a corrected method execution job is being submitted.

@@ -31,4 +31,4 @@ action: submit
 gpus: 1
 test: true
 milestone: none
-notes: "Run the first Qwen2.5-1.5B CAA/K-CAST activation steering smoke test on a balanced subset and write scoring/scores.json."
+notes: "Retry the Qwen2.5-1.5B CAA/K-CAST smoke test after fixing negative alpha CLI parsing; expect predictions and scoring/scores.json."

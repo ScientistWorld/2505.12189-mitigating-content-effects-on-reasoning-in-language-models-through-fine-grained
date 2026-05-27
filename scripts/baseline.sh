@@ -17,16 +17,13 @@ set -e
 
 cd /home/user
 
-TRAIN_PER_CATEGORY="${TRAIN_PER_CATEGORY:-40}" \
-TEST_PER_CATEGORY="${TEST_PER_CATEGORY:-60}" \
-ALPHA_VALUES="0" \
 python -m method.steering \
   --model-path data/downloads/Qwen2.5-1.5B-Instruct \
   --data-dir data/syllogistic_reasoning \
   --output-dir outputs/qwen25_1p5b_base \
-  --train-per-category "$TRAIN_PER_CATEGORY" \
-  --test-per-category "$TEST_PER_CATEGORY" \
-  --alpha-values "0" \
+  --train-per-category "${TRAIN_PER_CATEGORY:-40}" \
+  --test-per-category "${TEST_PER_CATEGORY:-60}" \
+  --alpha-values=0 \
   --seed "${SEED:-0}"
 
 bash scripts/evaluate.sh outputs/qwen25_1p5b_base/predictions.jsonl

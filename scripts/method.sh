@@ -16,7 +16,7 @@ python -m method.steering \
   --output-dir outputs/kcast_qwen25_1p5b \
   --train-per-category "${TRAIN_PER_CATEGORY:-40}" \
   --test-per-category "${TEST_PER_CATEGORY:-60}" \
-  --alpha-values "${ALPHA_VALUES:--1.5,-0.9,-0.3,0,0.3,0.9,1.5}" \
+  --alpha-values="${ALPHA_VALUES:--1.5,-0.9,-0.3,0,0.3,0.9,1.5}" \
   --k "${KCAST_K:-5}" \
   --seed "${SEED:-0}"
 
