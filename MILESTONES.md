@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: core_claim**
+**Current: secondary_claims**
 
 ## Progress Log
 
@@ -18,6 +18,17 @@
 - Updated prediction artifacts to carry experiment metadata for reusable
   evaluation routing.
 
+### [2026-05-27 17:57] - secondary_claims
+- Job `368947db-bf2` completed the audited Qwen 2.5 3B conditional-steering
+  experiment on 800 balanced test examples.
+- CAST improved Acc/CE from 8.91 to 15.11 by reducing content effect from 9.92
+  to 5.75 while keeping accuracy high.
+- K-CAST improved Acc/CE to 22.03, with 93.62 accuracy and 4.25 content effect,
+  supporting the paper's secondary conditional-steering claim.
+- `python validate.py --compare` passes with all three packaged experiments.
+
 ## Stop Justification
-- Not stopped; resubmitting the Qwen 2.5 3B conditional-steering job after
-  audit fixes.
+- Packaged reproduction now covers the core static-steering claim, an additional
+  few-shot setting, and the conditional CAST/K-CAST claim. Remaining paper
+  coverage would require broader model-family and side-effect sweeps beyond the
+  current compact gym.

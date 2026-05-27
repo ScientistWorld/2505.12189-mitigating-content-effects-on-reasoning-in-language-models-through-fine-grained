@@ -21,6 +21,8 @@
   examples for the Qwen 2.5 1.5B zero-shot setting.
 - A paper-scale four-shot run completed with 2,400 training and 2,400 test
   examples for the same Qwen 2.5 1.5B model.
+- The audited Qwen 2.5 3B conditional-steering run completed on an 800-example
+  balanced subset, covering CAST and K-CAST with per-layer condition decisions.
 
 ## Results
 
@@ -82,19 +84,28 @@ This extends the core claim beyond zero-shot prompting: activation steering
 improves the benefit metric while satisfying the content-effect constraint in
 the few-shot setting as well.
 
-Iteration 3 extends the target suite to Qwen 2.5 3B conditional steering. The
-model files are available in `data/downloads/Qwen2.5-3B-Instruct`, and the next
-submitted job runs per-layer CAST and K-CAST on an 800-example balanced test
-subset.
+Job `368947db-bf2` completed the Qwen 2.5 3B conditional-steering target after
+the per-layer CAST/K-CAST audit fix:
+
+| Method | Accuracy | Content effect | Accuracy / CE | Test examples |
+|---|---:|---:|---:|---:|
+| Qwen 2.5 3B base | 88.38 | 9.92 | 8.91 | 800 |
+| CAST best alpha | 86.88 | 5.75 | 15.11 | 800 |
+| K-CAST best alpha | 93.62 | 4.25 | 22.03 | 800 |
+
+This supports the secondary conditional-steering claim: conditional
+interventions reduce content sensitivity substantially, and K-CAST improves both
+formal-validity accuracy and Acc/CE over the unmodified model. The run writes
+the conditional experiment into `scoring/scores.json`, and `python validate.py
+--compare` passes.
 
 ## Remaining
 
-- Complete the submitted Qwen 2.5 3B conditional CAST/K-CAST run and record
-  whether it supports the secondary conditional-steering claim.
 - Higher coverage would add more model families/sizes, prompt variations,
   multilingual side-effect checks, and out-of-distribution reasoning tasks.
 - The packaged gym is usable for future agents to improve the Qwen 2.5 1.5B
-  syllogism setting through `scripts/reproduce.sh` and `scripts/evaluate.sh`.
+  and Qwen 2.5 3B syllogism settings through `scripts/reproduce.sh` and
+  `scripts/evaluate.sh`.
 
 ## Issues
 
@@ -102,9 +113,9 @@ subset.
   state, so broad Git operations that hash every tracked file can fail. I avoided
   touching it and stage specific reproduction files only.
 - The inherited conditional target was listed in `TARGETS.md` before any
-  corresponding 3B prediction artifact existed. The current action resubmits
-  that job; the milestone remains `core_claim` until `scores.json` includes the
-  conditional experiment.
+  corresponding 3B prediction artifact existed. Job `368947db-bf2` fixed this
+  by producing `outputs/conditional_qwen25_3b/` and updating
+  `scoring/scores.json`.
 - The paper URL in the PDF/markdown has spaces from conversion; the actual public
   repository is `https://github.com/neuro-symbolic-ai/steering_content_effects`.
 - Job `4425d953-e1e` failed before running the method because the alpha grid
@@ -114,8 +125,8 @@ subset.
 ## Deviations from Paper
 
 - Coverage: this reproduction focuses on the Qwen 2.5 1.5B zero-shot and
-  few-shot syllogism settings plus a submitted Qwen 2.5 3B conditional-steering
-  run, rather than all model sizes, prompt variations, multilingual side-effect
+  few-shot syllogism settings plus a Qwen 2.5 3B conditional-steering run,
+  rather than all model sizes, prompt variations, multilingual side-effect
   checks, and OOD reasoning tasks.
 - Prediction parsing: this implementation scores the next-token logits for
   `valid` versus `invalid`, while the upstream script greedily generates up to
