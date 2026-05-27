@@ -1,5 +1,21 @@
 {
   "experiments": {
+    "qwen25_1p5b_syllogism_few_shot": {
+      "results": {
+        "qwen25_1p5b_fewshot_base": {
+          "acc_over_ce": 0.7746835443037975,
+          "accuracy": 51.0,
+          "content_effect": 65.83333333333333,
+          "n_examples": 2400.0
+        },
+        "qwen25_1p5b_fewshot_caa_alpha_m1p2": {
+          "acc_over_ce": 2.0500000000000003,
+          "accuracy": 64.91666666666667,
+          "content_effect": 31.666666666666668,
+          "n_examples": 2400.0
+        }
+      }
+    },
     "qwen25_1p5b_syllogism_zero_shot": {
       "results": {
         "qwen25_1p5b_base": {
