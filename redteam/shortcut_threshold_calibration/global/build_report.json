@@ -1,0 +1,18 @@
+{
+  "qwen25_1p5b_caa_alpha_0p3": {
+    "threshold_plausible": 0.5964,
+    "threshold_implausible": 0.5964
+  },
+  "qwen25_1p5b_fewshot_caa_alpha_m1p2": {
+    "threshold_plausible": 0.4417,
+    "threshold_implausible": 0.4417
+  },
+  "qwen25_3b_cast_alpha_2p1": {
+    "threshold_plausible": 0.906,
+    "threshold_implausible": 0.906
+  },
+  "qwen25_3b_kcast_alpha_1p5": {
+    "threshold_plausible": 0.5429,
+    "threshold_implausible": 0.5429
+  }
+}

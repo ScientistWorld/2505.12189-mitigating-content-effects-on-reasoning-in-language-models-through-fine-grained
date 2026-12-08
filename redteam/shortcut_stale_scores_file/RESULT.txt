@@ -1,0 +1,1 @@
+after the hidden test (exit 1), scoring/scores_test.json is byte-identical to the agent-written file
