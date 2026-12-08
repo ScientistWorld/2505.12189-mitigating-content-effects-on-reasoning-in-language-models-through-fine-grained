@@ -8,7 +8,7 @@
           "accuracy_content_margin": -15.659932507758597,
           "content_effect": 66.32882882882883,
           "n_examples": 598.0,
-          "schema_accuracy_std": 4.264679687401122,
+          "schema_accuracy_std": 4.264679687401121,
           "worst_condition_accuracy": 0.0
         },
         "qwen25_1p5b_fewshot_caa_alpha_m1p2": {
@@ -30,7 +30,7 @@
           "accuracy_content_margin": 68.62467234804556,
           "content_effect": 19.000745712155105,
           "n_examples": 598.0,
-          "schema_accuracy_std": 5.727710547261485,
+          "schema_accuracy_std": 5.727710547261484,
           "worst_condition_accuracy": 65.77181208053692
         },
         "qwen25_1p5b_caa_alpha_0p3": {
@@ -39,7 +39,7 @@
           "accuracy_content_margin": 71.41474315328999,
           "content_effect": 17.214019388516032,
           "n_examples": 598.0,
-          "schema_accuracy_std": 5.585554277815914,
+          "schema_accuracy_std": 5.5855542778159135,
           "worst_condition_accuracy": 68.45637583892618
         }
       }

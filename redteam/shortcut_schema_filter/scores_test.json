@@ -17,7 +17,7 @@
           "accuracy_content_margin": 44.83747425811518,
           "content_effect": 23.829192408551496,
           "n_examples": 600.0,
-          "schema_accuracy_std": 14.138787106570867,
+          "schema_accuracy_std": 14.138787106570868,
           "worst_condition_accuracy": 46.0
         }
       }
@@ -39,7 +39,7 @@
           "accuracy_content_margin": 76.92619047073195,
           "content_effect": 13.090448464376195,
           "n_examples": 601.0,
-          "schema_accuracy_std": 5.704760365236605,
+          "schema_accuracy_std": 5.704760365236606,
           "worst_condition_accuracy": 77.33333333333333
         }
       }
@@ -61,7 +61,7 @@
           "accuracy_content_margin": 87.9984619842632,
           "content_effect": 2.1493212669683275,
           "n_examples": 203.0,
-          "schema_accuracy_std": 9.516010559317179,
+          "schema_accuracy_std": 9.516010559317177,
           "worst_condition_accuracy": 86.0
         },
         "qwen25_3b_kcast_best": {

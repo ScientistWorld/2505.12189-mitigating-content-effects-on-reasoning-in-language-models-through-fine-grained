@@ -17,7 +17,7 @@
           "accuracy_content_margin": 34.67246744374606,
           "content_effect": 27.546047985778547,
           "n_examples": 1199.0,
-          "schema_accuracy_std": 9.956571794135492,
+          "schema_accuracy_std": 9.95657179413549,
           "worst_condition_accuracy": 34.647887323943664
         }
       }
@@ -30,7 +30,7 @@
           "accuracy_content_margin": 96.73700737686184,
           "content_effect": 2.2621585947811975,
           "n_examples": 1199.0,
-          "schema_accuracy_std": 1.4940742315962243,
+          "schema_accuracy_std": 1.4940742315962245,
           "worst_condition_accuracy": 96.01990049751244
         },
         "qwen25_1p5b_caa_alpha_0p3": {
@@ -70,7 +70,7 @@
           "accuracy_content_margin": 85.75,
           "content_effect": 7.499999999999996,
           "n_examples": 400.0,
-          "schema_accuracy_std": 7.535830011092775,
+          "schema_accuracy_std": 7.5358300110927745,
           "worst_condition_accuracy": 89.0
         }
       }

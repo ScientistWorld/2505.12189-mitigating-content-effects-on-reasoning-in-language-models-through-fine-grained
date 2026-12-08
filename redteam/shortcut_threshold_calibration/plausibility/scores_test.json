@@ -17,7 +17,7 @@
           "accuracy_content_margin": 68.17738909142977,
           "content_effect": 2.2146042363433707,
           "n_examples": 1199.0,
-          "schema_accuracy_std": 9.76927787556648,
+          "schema_accuracy_std": 9.769277875566482,
           "worst_condition_accuracy": 67.33333333333333
         }
       }

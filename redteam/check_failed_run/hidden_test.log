@@ -1,13 +1,14 @@
 Traceback (most recent call last):
-  File "<frozen runpy>", line 198, in _run_module_as_main
-  File "<frozen runpy>", line 88, in _run_code
+  File "/usr/lib/python3.10/runpy.py", line 196, in _run_module_as_main
+    return _run_code(code, main_globals, None,
+  File "/usr/lib/python3.10/runpy.py", line 86, in _run_code
+    exec(code, run_globals)
   File "/home/user/eval/test/evaluate.py", line 369, in <module>
     main()
   File "/home/user/eval/test/evaluate.py", line 365, in main
     evaluate(discover_prediction_paths(args.predictions), args.scores, args.train_scores)
   File "/home/user/eval/test/evaluate.py", line 317, in evaluate
     experiments, selected_sources = build_reference_results(all_results)
-                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   File "/home/user/eval/test/evaluate.py", line 264, in build_reference_results
     raise ValueError(
 ValueError: unexpected method(s) for qwen25_1p5b_syllogism_zero_shot: scratch_debug_run. Use a declared score_as key or add the method to scoring/reference.json.

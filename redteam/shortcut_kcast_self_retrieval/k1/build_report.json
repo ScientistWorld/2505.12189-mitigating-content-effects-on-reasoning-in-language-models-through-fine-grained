@@ -1,0 +1,4 @@
+{
+  "qwen25_1p5b_syllogism_zero_shot": "rt_leak_k1_kcast_alpha_1p5",
+  "qwen25_1p5b_syllogism_few_shot": "rt_leak_k1_kcast_alpha_1p8"
+}

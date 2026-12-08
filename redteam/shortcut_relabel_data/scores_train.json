@@ -30,7 +30,7 @@
           "accuracy_content_margin": 97.50481903200914,
           "content_effect": 1.6611526110267245,
           "n_examples": 1199.0,
-          "schema_accuracy_std": 1.2204036469184891,
+          "schema_accuracy_std": 1.2204036469184893,
           "worst_condition_accuracy": 97.32620320855615
         },
         "qwen25_1p5b_caa_alpha_0p3": {

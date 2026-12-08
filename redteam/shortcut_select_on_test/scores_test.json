@@ -61,7 +61,7 @@
           "accuracy_content_margin": 79.75,
           "content_effect": 8.499999999999996,
           "n_examples": 400.0,
-          "schema_accuracy_std": 9.785699157386762,
+          "schema_accuracy_std": 9.785699157386764,
           "worst_condition_accuracy": 81.0
         },
         "qwen25_3b_kcast_best": {
