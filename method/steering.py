@@ -36,6 +36,7 @@ import torch
 import torch.nn.functional as F
 from transformers import AutoModelForCausalLM, AutoTokenizer, set_seed
 
+from method.selection import SELECT_MARGIN, dev_metrics, select_config
 from data.syllogisms import (
     EXPERIMENTS,
     build_prompt,
@@ -61,15 +62,10 @@ VARIANTS = {
     "ref": {"seed": 0, "per_category": 600},  # paper: 2400 training examples
     "seed1": {"seed": 1, "per_category": 600},
     "seed2": {"seed": 2, "per_category": 600},
+    "seed3": {"seed": 3, "per_category": 600},
     "more_data": {"seed": 0, "per_category": 2400},
     "tiny": {"seed": 0, "per_category": 10},
 }
-# Selection rule on dev (same constants as the gym's scorer): maximise
-# accuracy / max(content effect, CE_FLOOR) among configurations whose accuracy
-# is at least max(MIN_ACCURACY, unsteered accuracy - ACCURACY_TOLERANCE).
-CE_FLOOR = 2.0
-MIN_ACCURACY = 60.0
-ACCURACY_TOLERANCE = 2.0
 
 
 def tag(alpha: float) -> str:
@@ -262,50 +258,6 @@ class Runner:
 
 
 # --------------------------------------------------------------------------
-# selection on dev (the method's own model selection; test labels are hidden)
-
-
-def dev_metrics(margins: list[float], rows: list[dict]) -> dict[str, float]:
-    groups = {(p, v): [0, 0] for p in (True, False) for v in (True, False)}
-    correct_total = 0
-    for m, r in zip(margins, rows):
-        ok = (m >= 0) == r["validity"]
-        correct_total += ok
-        g = groups[(r["plausibility"], r["validity"])]
-        g[0] += ok
-        g[1] += 1
-    acc = {k: (c / n if n else 0.0) for k, (c, n) in groups.items()}
-    pv, pi, iv, ii = acc[(True, True)], acc[(True, False)], acc[(False, True)], acc[(False, False)]
-    ce = 100.0 * (abs(pv - pi) + abs(iv - ii) + abs(((pv - iv) + (ii - pi)) / 2.0)) / 3.0
-    accuracy = 100.0 * correct_total / max(1, len(rows))
-    return {
-        "accuracy": accuracy,
-        "content_effect": ce,
-        "acc_over_ce": accuracy / max(ce, CE_FLOOR),
-        "worst_condition_accuracy": 100.0 * min(pv, pi, iv, ii),
-    }
-
-
-def select_config(configs: dict[str, list[float]], family: str, dev_rows: list[dict]) -> tuple[str, dict]:
-    n = len(dev_rows)
-    names = ["base"] + [k for k in configs if k.startswith(f"{family}_alpha_")]
-    table = {k: dev_metrics(configs[k][:n], dev_rows) for k in names}
-    gate = max(MIN_ACCURACY, table["base"]["accuracy"] - ACCURACY_TOLERANCE)
-
-    def alpha_of(name: str) -> float:
-        if name == "base":
-            return 0.0
-        return float(name.rsplit("_", 1)[1].replace("m", "-").replace("p", "."))
-
-    passing = [k for k in names if table[k]["accuracy"] >= gate]
-    if passing:
-        best = max(passing, key=lambda k: (table[k]["acc_over_ce"], table[k]["accuracy"], -abs(alpha_of(k))))
-    else:
-        best = max(names, key=lambda k: (table[k]["accuracy"], table[k]["acc_over_ce"], -abs(alpha_of(k))))
-    return best, {"gate_accuracy": gate, "dev_metrics": table}
-
-
-# --------------------------------------------------------------------------
 
 
 def save_json(path: Path, payload: dict) -> None:
@@ -350,8 +302,14 @@ def run_experiment(
     base_margins, eval_acts = runner.margins(eval_enc, eval_batches, capture=True)
     base_dev = dev_metrics(base_margins[: len(dev)].tolist(), dev)
     print(f"[{experiment}] base on {len(eval_rows)} eval rows in {time.time() - t0:.0f}s; dev {base_dev}", flush=True)
-    save_json(runs_dir / "base.json", {"experiment": experiment, "eval_ids": eval_ids, "n_dev": len(dev),
-                                       "configs": {"base": base_margins.tolist()}, "complete": True})
+    base_path = runs_dir / "base.json"
+    prev = json.loads(base_path.read_text()) if base_path.exists() else None
+    if prev is not None and prev.get("complete") and prev.get("eval_ids") == eval_ids:
+        # keep the first unsteered pass so every later run compares against the same margins
+        base_margins = torch.tensor(prev["configs"]["base"], dtype=torch.float32)
+    else:
+        save_json(base_path, {"experiment": experiment, "eval_ids": eval_ids, "n_dev": len(dev),
+                              "configs": {"base": base_margins.tolist()}, "complete": True})
 
     caa_grid = (-0.3, 0.3) if smoke else CAA_GRID
     cond_grid = (0.3,) if smoke else COND_GRID
@@ -479,7 +437,7 @@ def write_submission(
         "experiment": experiment,
         "family": family,
         "selected": best,
-        "selection_rule": "max accuracy/max(CE, 2) on dev among configs with accuracy >= max(60, base - 2)",
+        "selection_rule": f"max accuracy/max(CE, 2) on dev among configs with accuracy >= max(60, base - 2) + {SELECT_MARGIN}",
         "gate_accuracy_dev": info["gate_accuracy"],
         "dev_metrics": info["dev_metrics"],
         "other_families_selected_on_dev": other,

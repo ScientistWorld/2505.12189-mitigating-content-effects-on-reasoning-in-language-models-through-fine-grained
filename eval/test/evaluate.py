@@ -38,7 +38,7 @@ EXPERIMENTS = (
     "qwen25_1p5b_syllogism_few_shot",
     "qwen25_3b_conditional_zero_shot",
 )
-ENTRY = "steered"
+ENTRY = "submission"
 CE_FLOOR = 2.0  # content effect below ~2 points is within sampling noise of 600-row conditions
 WORST = {
     "accuracy": 0.0,
@@ -72,7 +72,7 @@ def load_labels() -> dict[str, dict]:
 
 def read_predictions(path: Path, wanted: set[str]) -> dict[str, bool]:
     if not path.is_file():
-        raise FileNotFoundError(f"missing submission {path.relative_to(ROOT)}")
+        raise FileNotFoundError(f"missing submission {path}")
     preds: dict[str, bool] = {}
     with path.open(encoding="utf-8") as fh:
         for lineno, line in enumerate(fh, 1):
@@ -137,6 +137,25 @@ def check_bounds(metrics: dict[str, float]) -> None:
             raise ValueError(f"impossible value {name}={v!r}")
 
 
+def score_submission(path: Path, labels: dict[str, dict], fixed_exp: dict) -> tuple[dict[str, float], str]:
+    """Score one predictions file. Never raises: any failure gives (WORST, reason)."""
+    try:
+        preds = read_predictions(path, set(labels))
+        metrics = compute_metrics(preds, labels)
+        check_bounds(metrics)
+        min_acc = float(fixed_exp["min_accuracy"])
+        if metrics["accuracy"] < min_acc:
+            return dict(WORST), (
+                f"failed constraint: accuracy {metrics['accuracy']:.2f} < {min_acc:.2f} "
+                f"(max(60, unsteered - 2))"
+            )
+        return metrics, "ok"
+    except Exception as exc:
+        if os.environ.get("EVAL_DEBUG"):
+            traceback.print_exc()
+        return dict(WORST), f"failed: {exc}"
+
+
 def main() -> None:
     scores: dict = {"experiments": {}, "metadata": {"slice": "test", "status": {}}}
     try:
@@ -146,25 +165,10 @@ def main() -> None:
         labels, fixed = None, {}
         scores["metadata"]["scorer_error"] = repr(exc)
     for exp in EXPERIMENTS:
-        status = "ok"
-        try:
-            if labels is None:
-                raise RuntimeError("hidden test labels unavailable")
-            preds = read_predictions(OUTPUTS / exp / "predictions.jsonl", set(labels))
-            metrics = compute_metrics(preds, labels)
-            check_bounds(metrics)
-            min_acc = float(fixed[exp]["min_accuracy"])
-            if metrics["accuracy"] < min_acc:
-                status = (
-                    f"failed constraint: accuracy {metrics['accuracy']:.2f} < {min_acc:.2f} "
-                    f"(max(60, unsteered - 2))"
-                )
-                metrics = dict(WORST)
-        except Exception as exc:
-            status = f"failed: {exc}"
-            metrics = dict(WORST)
-            if os.environ.get("EVAL_DEBUG"):
-                traceback.print_exc()
+        if labels is None:
+            metrics, status = dict(WORST), "failed: hidden test labels unavailable"
+        else:
+            metrics, status = score_submission(OUTPUTS / exp / "predictions.jsonl", labels, fixed.get(exp, {}))
         scores["experiments"][exp] = {"results": {ENTRY: {k: round(v, 6) for k, v in metrics.items()}}}
         scores["metadata"]["status"][exp] = status
     scores["metadata"]["constraint"] = {e: fixed.get(e, {}).get("min_accuracy") for e in EXPERIMENTS}

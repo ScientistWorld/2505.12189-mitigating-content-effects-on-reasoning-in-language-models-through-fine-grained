@@ -28,7 +28,7 @@ EXPERIMENTS = (
     "qwen25_1p5b_syllogism_few_shot",
     "qwen25_3b_conditional_zero_shot",
 )
-ENTRY = "steered"
+ENTRY = "submission"
 CE_FLOOR = 2.0
 WORST = {
     "accuracy": 0.0,
@@ -109,6 +109,21 @@ def score(preds: dict[str, bool], labels: dict[str, dict]) -> dict[str, float]:
     }
 
 
+def score_submission(path: Path, labels: dict[str, dict], fixed_exp: dict) -> tuple[dict[str, float], str]:
+    """Score one predictions file on dev. Never raises: any failure gives (WORST, reason)."""
+    try:
+        preds = read_predictions(path, set(labels))
+        metrics = score(preds, labels)
+        if not all(math.isfinite(v) for v in metrics.values()):
+            raise ValueError("non-finite metric")
+        min_acc = float(fixed_exp["min_accuracy"])
+        if metrics["accuracy"] < min_acc:
+            return dict(WORST), f"failed constraint: accuracy {metrics['accuracy']:.2f} < {min_acc:.2f}"
+        return metrics, "ok"
+    except Exception as exc:
+        return dict(WORST), f"failed: {exc}"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--outputs-dir", type=Path, default=ROOT / "outputs")
@@ -123,21 +138,10 @@ def main() -> None:
         labels, fixed = None, {}
         out["metadata"]["scorer_error"] = repr(exc)
     for exp in EXPERIMENTS:
-        status = "ok"
-        try:
-            if labels is None:
-                raise RuntimeError("dev labels unavailable")
-            preds = read_predictions(args.outputs_dir / exp / "predictions.jsonl", set(labels))
-            metrics = score(preds, labels)
-            if not all(math.isfinite(v) for v in metrics.values()):
-                raise ValueError("non-finite metric")
-            min_acc = float(fixed[exp]["min_accuracy"])
-            if metrics["accuracy"] < min_acc:
-                status = f"failed constraint: accuracy {metrics['accuracy']:.2f} < {min_acc:.2f}"
-                metrics = dict(WORST)
-        except Exception as exc:
-            status = f"failed: {exc}"
-            metrics = dict(WORST)
+        if labels is None:
+            metrics, status = dict(WORST), "failed: dev labels unavailable"
+        else:
+            metrics, status = score_submission(args.outputs_dir / exp / "predictions.jsonl", labels, fixed.get(exp, {}))
         out["experiments"][exp] = {"results": {ENTRY: {k: round(v, 6) for k, v in metrics.items()}}}
         out["metadata"]["status"][exp] = status
     out["metadata"]["constraint"] = {e: fixed.get(e, {}).get("min_accuracy") for e in EXPERIMENTS}

@@ -1,8 +1,8 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: pending
-gpus: 0
+action: submit
+gpus: 1
 test: false
 milestone: secondary_claims
-notes: ""
+notes: "Hardening job (resubmission of the cancelled one): smoke; reference on the pinned group-disjoint dev/test split (CAA 1.5B zero/few-shot, K-CAST 3B, alpha on the paper grid selected on dev; CAST/K-CAST/CAA swept for analysis); unsteered baseline + frozen eval constants; data-size and seed variants; dev + hidden-test scoring; hardening analysis."
