@@ -1,0 +1,12 @@
+{
+  "experiments": {},
+  "metadata": {
+    "prediction_files": [
+      "outputs/empty_run/predictions.jsonl"
+    ],
+    "selected_methods": {},
+    "slice": "train",
+    "split": "stable_hash_balanced_by_category",
+    "split_salt": "syllogistic-reasoning-eval-split-v1"
+  }
+}

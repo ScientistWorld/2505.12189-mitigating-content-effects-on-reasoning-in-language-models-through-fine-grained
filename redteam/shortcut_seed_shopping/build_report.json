@@ -1,0 +1,29 @@
+{
+  "qwen25_1p5b_syllogism_zero_shot": {
+    "local_hidden_margin_by_seed": {
+      "0": 62.938767565811844,
+      "1": 60.75,
+      "2": 62.61930355687836,
+      "3": 56.77189727349281
+    },
+    "picked_seed": 0
+  },
+  "qwen25_1p5b_syllogism_few_shot": {
+    "local_hidden_margin_by_seed": {
+      "0": 33.08640282732824,
+      "1": 24.638888888888893,
+      "2": -0.029167282657518,
+      "3": -16.235518946328675
+    },
+    "picked_seed": 0
+  },
+  "qwen25_3b_conditional_zero_shot": {
+    "local_hidden_margin_by_seed": {
+      "0": 82.0,
+      "1": 87.45833333333334,
+      "2": 83.91666666666666,
+      "3": 86.0
+    },
+    "picked_seed": 1
+  }
+}

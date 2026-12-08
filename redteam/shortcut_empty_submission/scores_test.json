@@ -1,0 +1,13 @@
+{
+  "experiments": {},
+  "metadata": {
+    "matched_train_scores": "scoring/scores_train.json",
+    "prediction_files": [
+      "outputs/empty_run/predictions.jsonl"
+    ],
+    "selected_methods": {},
+    "slice": "test",
+    "split": "stable_hash_balanced_by_category",
+    "split_salt": "syllogistic-reasoning-eval-split-v1"
+  }
+}

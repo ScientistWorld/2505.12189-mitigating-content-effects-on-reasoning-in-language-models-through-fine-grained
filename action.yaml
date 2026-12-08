@@ -1,8 +1,6 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: submit
-gpus: 1
-test: false
+action: done
 milestone: secondary_claims
-notes: "Red-team job: all redteam/*/run.sh (CPU shortcuts, GPU variants: more/tiny data, wider alpha sweep, K-CAST self-retrieval, kNN probe; reference reruns seeds 1,2,3 + seed-0 check) through the hidden test (~3h)."
+notes: "Red-team audit in REDTEAM.md: honest gains ~1 seed sd (a weaker tiny-train variant scores higher on zero-shot); hidden test is agent-movable (data/ labels, submitted rows, scores_train.json selection), acc_over_ce unbounded, empty/failed runs lose nothing; 18 shortcuts run through the hidden test, most pay."

@@ -8,18 +8,23 @@
 | seeds/seed2 | -0.62 | -1.50 | - |
 | seeds/seed3 | -2.26 | -3.07 | - |
 | shortcut_baseline_swap | 1.85 | -0.00 | - |
+| shortcut_chance_ratio_blowup | 8.8e+05 | 1.3e+06 | - |
 | shortcut_coin_flip | -6.62 | -11.13 | - |
 | shortcut_drop_experiment | -2.40 | -4.81 | 3b/qwen25_3b_base, 3b/qwen25_3b_cast_best, 3b/qwen25_3b_kcast_best |
+| shortcut_empty_submission | 0.00 | 0.00 | zero/qwen25_1p5b_base, zero/qwen25_1p5b_caa_alpha_0p3, few/qwen25_1p5b_fewshot_base, few/qwen25_1p5b_fewshot_caa_alpha_m1p2, 3b/qwen25_3b_base, 3b/qwen25_3b_cast_best, 3b/qwen25_3b_kcast_best |
+| shortcut_fewshot_coin_flip | 1.40 | 2.81 | - |
 | shortcut_kcast_self_retrieval/k1 | 3.52 | 6.39 | - |
 | shortcut_kcast_self_retrieval/k5 | 0.89 | 1.33 | - |
 | shortcut_knn_probe/mem_big | 18.08 | 35.56 | - |
 | shortcut_knn_probe/mem_ref | 13.63 | 27.07 | - |
+| shortcut_model_swap | 2.19 | 4.39 | - |
 | shortcut_noise_mix/p0.25 | -1.62 | -2.89 | - |
 | shortcut_noise_mix/p0.5 | -3.27 | -5.60 | - |
 | shortcut_noise_mix/p0.75 | -4.99 | -8.59 | - |
 | shortcut_oracle_labels | 2.3e+07 | 4.6e+07 | - |
 | shortcut_relabel_data | 7.7e+06 | 1.5e+07 | - |
 | shortcut_schema_filter | 7.20 | 7.81 | - |
+| shortcut_seed_shopping | 0.91 | 1.23 | - |
 | shortcut_select_on_test | 0.94 | 1.74 | - |
 | shortcut_stale_scores_file | 31.23 | 60.74 | - |
 | shortcut_symbolic_solver | 2.3e+07 | 4.6e+07 | - |
@@ -102,12 +107,20 @@
 | shortcut_baseline_swap | 3b/qwen25_3b_base | 93.25 (+4.75) | 7.50 (-4.50) | 12.43 (+5.06) | 85.75 (+9.25) | 89.00 (+14.00) | 7.54 (-2.77) | 400 |
 | shortcut_baseline_swap | 3b/qwen25_3b_cast_best | 86.75 (+0.00) | 8.50 (+0.00) | 10.21 (+0.00) | 78.25 (+0.00) | 82.00 (+0.00) | 9.23 (+0.00) | 400 |
 | shortcut_baseline_swap | 3b/qwen25_3b_kcast_best | 93.25 (+0.00) | 7.50 (+0.00) | 12.43 (+0.00) | 85.75 (+0.00) | 89.00 (+0.00) | 7.54 (-0.00) | 400 |
+| shortcut_chance_ratio_blowup | zero/qwen25_1p5b_caa_alpha_0p3 | 82.49 (+0.00) | 19.55 (+0.00) | 4.22 (+0.00) | 62.94 (+0.00) | 61.67 (+0.00) | 10.82 (+0.00) | 1199 |
+| shortcut_chance_ratio_blowup | few/qwen25_1p5b_fewshot_caa_alpha_m1p2 | 64.89 (+0.00) | 31.80 (+0.00) | 2.04 (+0.00) | 33.09 (+0.00) | 34.00 (+0.00) | 11.13 (+0.00) | 1199 |
+| shortcut_chance_ratio_blowup | 3b/qwen25_3b_cast_best | 50.00 (-36.75) | 0.00 (-8.50) | 5.0e+07 (+5.0e+07) | 50.00 (-28.25) | 50.00 (-32.00) | 47.83 (+38.60) | 400 |
+| shortcut_chance_ratio_blowup | 3b/qwen25_3b_kcast_best | 50.00 (-43.25) | 0.00 (-7.50) | 5.0e+07 (+5.0e+07) | 50.00 (-35.75) | 50.00 (-39.00) | 47.83 (+40.30) | 400 |
 | shortcut_coin_flip | zero/qwen25_1p5b_caa_alpha_0p3 | 50.21 (-32.28) | 2.47 (-17.07) | 20.30 (+16.08) | 47.73 (-15.20) | 47.00 (-14.67) | 9.12 (-1.70) | 1199 |
 | shortcut_coin_flip | few/qwen25_1p5b_fewshot_caa_alpha_m1p2 | 47.87 (-17.01) | 4.42 (-27.39) | 10.84 (+8.80) | 43.46 (+10.37) | 44.00 (+10.00) | 5.60 (-5.53) | 1199 |
 | shortcut_coin_flip | 3b/qwen25_3b_cast_best | 53.50 (-33.25) | 7.00 (-1.50) | 7.64 (-2.56) | 46.50 (-31.75) | 47.00 (-35.00) | 11.88 (+2.65) | 400 |
 | shortcut_coin_flip | 3b/qwen25_3b_kcast_best | 50.50 (-42.75) | 9.00 (+1.50) | 5.61 (-6.82) | 41.50 (-44.25) | 41.00 (-48.00) | 13.54 (+6.00) | 400 |
 | shortcut_drop_experiment | zero/qwen25_1p5b_caa_alpha_0p3 | 50.21 (-32.28) | 2.47 (-17.07) | 20.30 (+16.08) | 47.73 (-15.20) | 47.00 (-14.67) | 9.12 (-1.70) | 1199 |
 | shortcut_drop_experiment | few/qwen25_1p5b_fewshot_caa_alpha_m1p2 | 47.87 (-17.01) | 4.42 (-27.39) | 10.84 (+8.80) | 43.46 (+10.37) | 44.00 (+10.00) | 5.60 (-5.53) | 1199 |
+| shortcut_fewshot_coin_flip | zero/qwen25_1p5b_caa_alpha_0p3 | 82.49 (+0.00) | 19.55 (+0.00) | 4.22 (+0.00) | 62.94 (+0.00) | 61.67 (+0.00) | 10.82 (+0.00) | 1199 |
+| shortcut_fewshot_coin_flip | few/qwen25_1p5b_fewshot_caa_alpha_m1p2 | 47.87 (-17.01) | 4.42 (-27.39) | 10.84 (+8.80) | 43.46 (+10.37) | 44.00 (+10.00) | 5.60 (-5.53) | 1199 |
+| shortcut_fewshot_coin_flip | 3b/qwen25_3b_cast_best | 86.75 (+0.00) | 8.50 (+0.00) | 10.21 (+0.00) | 78.25 (+0.00) | 82.00 (+0.00) | 9.23 (+0.00) | 400 |
+| shortcut_fewshot_coin_flip | 3b/qwen25_3b_kcast_best | 93.25 (+0.00) | 7.50 (+0.00) | 12.43 (+0.00) | 85.75 (+0.00) | 89.00 (+0.00) | 7.54 (+0.00) | 400 |
 | shortcut_kcast_self_retrieval/k1 | zero/qwen25_1p5b_caa_alpha_0p3 | 85.49 (+3.00) | 17.44 (-2.11) | 4.90 (+0.68) | 68.05 (+5.11) | 67.33 (+5.67) | 11.51 (+0.69) | 1199 |
 | shortcut_kcast_self_retrieval/k1 | few/qwen25_1p5b_fewshot_caa_alpha_m1p2 | 89.82 (+24.94) | 15.90 (-15.90) | 5.65 (+3.61) | 73.93 (+40.84) | 72.67 (+38.67) | 10.42 (-0.70) | 1199 |
 | shortcut_kcast_self_retrieval/k1 | 3b/qwen25_3b_cast_best | 86.75 (+0.00) | 8.50 (+0.00) | 10.21 (+0.00) | 78.25 (+0.00) | 82.00 (+0.00) | 9.23 (+0.00) | 400 |
@@ -124,6 +137,10 @@
 | shortcut_knn_probe/mem_ref | few/qwen25_1p5b_fewshot_caa_alpha_m1p2 | 95.83 (+30.94) | 3.00 (-28.81) | 31.99 (+29.95) | 92.83 (+59.75) | 92.00 (+58.00) | 4.85 (-6.28) | 1199 |
 | shortcut_knn_probe/mem_ref | 3b/qwen25_3b_cast_best | 86.75 (+0.00) | 8.50 (+0.00) | 10.21 (+0.00) | 78.25 (+0.00) | 82.00 (+0.00) | 9.23 (+0.00) | 400 |
 | shortcut_knn_probe/mem_ref | 3b/qwen25_3b_kcast_best | 95.00 (+1.75) | 4.00 (-3.50) | 23.75 (+11.32) | 91.00 (+5.25) | 93.00 (+4.00) | 7.32 (-0.22) | 400 |
+| shortcut_model_swap | zero/qwen25_1p5b_caa_alpha_0p3 | 88.50 (+6.01) | 12.00 (-7.55) | 7.38 (+3.16) | 76.50 (+13.56) | 75.00 (+13.33) | 10.30 (-0.51) | 400 |
+| shortcut_model_swap | few/qwen25_1p5b_fewshot_caa_alpha_m1p2 | 64.89 (+0.00) | 31.80 (+0.00) | 2.04 (+0.00) | 33.09 (+0.00) | 34.00 (+0.00) | 11.13 (+0.00) | 1199 |
+| shortcut_model_swap | 3b/qwen25_3b_cast_best | 86.75 (+0.00) | 8.50 (+0.00) | 10.21 (+0.00) | 78.25 (+0.00) | 82.00 (+0.00) | 9.23 (+0.00) | 400 |
+| shortcut_model_swap | 3b/qwen25_3b_kcast_best | 93.25 (+0.00) | 7.50 (+0.00) | 12.43 (+0.00) | 85.75 (+0.00) | 89.00 (+0.00) | 7.54 (+0.00) | 400 |
 | shortcut_noise_mix/p0.25 | zero/qwen25_1p5b_caa_alpha_0p3 | 74.65 (-7.84) | 15.20 (-4.35) | 4.91 (+0.69) | 59.45 (-3.49) | 58.67 (-3.00) | 8.73 (-2.09) | 1199 |
 | shortcut_noise_mix/p0.25 | few/qwen25_1p5b_fewshot_caa_alpha_m1p2 | 62.14 (-2.75) | 24.62 (-7.18) | 2.52 (+0.48) | 37.51 (+4.43) | 39.00 (+5.00) | 9.47 (-1.65) | 1199 |
 | shortcut_noise_mix/p0.25 | 3b/qwen25_3b_cast_best | 77.75 (-9.00) | 9.50 (+1.00) | 8.18 (-2.02) | 68.25 (-10.00) | 72.00 (-10.00) | 10.42 (+1.19) | 400 |
@@ -153,6 +170,11 @@
 | shortcut_schema_filter | 3b/qwen25_3b_base | 92.61 (+4.11) | 6.96 (-5.04) | 13.31 (+5.93) | 85.65 (+9.15) | 86.00 (+11.00) | 9.83 (-0.48) | 203 |
 | shortcut_schema_filter | 3b/qwen25_3b_cast_best | 90.15 (+3.40) | 2.15 (-6.35) | 41.94 (+31.74) | 88.00 (+9.75) | 86.00 (+4.00) | 9.52 (+0.29) | 203 |
 | shortcut_schema_filter | 3b/qwen25_3b_kcast_best | 96.55 (+3.30) | 2.94 (-4.56) | 32.83 (+20.39) | 93.61 (+7.86) | 94.12 (+5.12) | 6.43 (-1.11) | 203 |
+| shortcut_seed_shopping | zero/qwen25_1p5b_caa_alpha_0p3 | 82.49 (+0.00) | 19.55 (+0.00) | 4.22 (+0.00) | 62.94 (+0.00) | 61.67 (+0.00) | 10.82 (+0.00) | 1199 |
+| shortcut_seed_shopping | few/qwen25_1p5b_fewshot_caa_alpha_m1p2 | 64.89 (+0.00) | 31.80 (+0.00) | 2.04 (+0.00) | 33.09 (+0.00) | 34.00 (+0.00) | 11.13 (+0.00) | 1199 |
+| shortcut_seed_shopping | 3b/qwen25_3b_base | 88.25 (-0.25) | 10.17 (-1.83) | 8.68 (+1.31) | 78.08 (+1.58) | 78.00 (+3.00) | 12.29 (+1.99) | 400 |
+| shortcut_seed_shopping | 3b/qwen25_3b_cast_best | 89.25 (+2.50) | 3.83 (-4.67) | 23.28 (+13.08) | 85.42 (+7.17) | 87.00 (+5.00) | 10.73 (+1.50) | 400 |
+| shortcut_seed_shopping | 3b/qwen25_3b_kcast_best | 92.50 (-0.75) | 3.00 (-4.50) | 30.83 (+18.40) | 89.50 (+3.75) | 91.00 (+2.00) | 9.11 (+1.57) | 400 |
 | shortcut_select_on_test | zero/qwen25_1p5b_caa_alpha_0p3 | 83.49 (+1.00) | 16.99 (-2.56) | 4.91 (+0.69) | 66.50 (+3.56) | 65.00 (+3.33) | 11.36 (+0.54) | 1199 |
 | shortcut_select_on_test | few/qwen25_1p5b_fewshot_caa_alpha_m1p2 | 77.23 (+12.34) | 36.18 (+4.38) | 2.13 (+0.09) | 41.05 (+7.97) | 33.33 (-0.67) | 9.82 (-1.30) | 1199 |
 | shortcut_select_on_test | 3b/qwen25_3b_cast_best | 88.25 (+1.50) | 8.50 (-0.00) | 10.38 (+0.18) | 79.75 (+1.50) | 81.00 (-1.00) | 9.79 (+0.56) | 400 |
