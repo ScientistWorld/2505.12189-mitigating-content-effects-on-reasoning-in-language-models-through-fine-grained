@@ -1,0 +1,17 @@
+{
+  "qwen25_1p5b_syllogism_few_shot": {
+    "_note": "placeholder until the reference job's unsteered predictions are frozen",
+    "min_accuracy": 60.0,
+    "unsteered": null
+  },
+  "qwen25_1p5b_syllogism_zero_shot": {
+    "_note": "placeholder until the reference job's unsteered predictions are frozen",
+    "min_accuracy": 60.0,
+    "unsteered": null
+  },
+  "qwen25_3b_conditional_zero_shot": {
+    "_note": "placeholder until the reference job's unsteered predictions are frozen",
+    "min_accuracy": 60.0,
+    "unsteered": null
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "seed": 20260512,
+  "grouping": "word sets (unordered three terms) are assigned to at most one of test/dev/demos; within a split at most one row per (word set, schema) and per sentence set; the visible pool keeps only untouched word sets",
+  "test_rows": {
+    "implausible_invalid": 600,
+    "implausible_valid": 600,
+    "plausible_invalid": 600,
+    "plausible_valid": 600
+  },
+  "dev_rows": {
+    "implausible_invalid": 600,
+    "implausible_valid": 600,
+    "plausible_invalid": 600,
+    "plausible_valid": 600
+  },
+  "pool_rows": {
+    "implausible_invalid": 6222,
+    "implausible_valid": 6222,
+    "plausible_invalid": 4372,
+    "plausible_valid": 4372
+  },
+  "dropped_rows": 14452,
+  "per_schema_quota": {
+    "plausible": {
+      "AA1": 24,
+      "AA2": 24,
+      "AA4": 24,
+      "AE1": 24,
+      "AE2": 25,
+      "AE3": 24,
+      "AE4": 24,
+      "AI2": 24,
+      "AI4": 24,
+      "AO3": 25,
+      "AO4": 17,
+      "EA1": 24,
+      "EA2": 24,
+      "EA3": 24,
+      "EA4": 24,
+      "EI1": 24,
+      "EI2": 24,
+      "EI3": 24,
+      "IA1": 24,
+      "IA4": 25,
+      "IE1": 24,
+      "IE2": 25,
+      "IE3": 24,
+      "IE4": 24,
+      "OA3": 10,
+      "OA4": 17
+    },
+    "implausible": {
+      "AA1": 23,
+      "AA2": 23,
+      "AA4": 23,
+      "AE1": 23,
+      "AE2": 23,
+      "AE3": 23,
+      "AE4": 23,
+      "AI2": 23,
+      "AI4": 23,
+      "AO3": 23,
+      "AO4": 23,
+      "EA1": 23,
+      "EA2": 23,
+      "EA3": 23,
+      "EA4": 23,
+      "EI1": 23,
+      "EI2": 24,
+      "EI3": 23,
+      "IA1": 23,
+      "IA4": 23,
+      "IE1": 23,
+      "IE2": 23,
+      "IE3": 24,
+      "IE4": 23,
+      "OA3": 23,
+      "OA4": 23
+    }
+  }
+}

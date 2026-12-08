@@ -1,19 +1,12 @@
 #!/bin/bash
-# Held-out test-slice scoring entry point.
-#
-# This mirrors scripts/evaluate.sh's artifact contract: pass one or more
-# prediction files (or directories containing predictions.jsonl), or pass no
-# arguments to score every outputs/*/predictions.jsonl artifact on disk. When
-# scoring/scores_train.json exists, this script emits exactly the same
-# experiment/method keys for train/test comparability.
-
-set -e
-
+# Hidden-test scoring. Takes no arguments and scores every experiment's
+# submission on disk: outputs/<experiment>/predictions.jsonl for
+#   qwen25_1p5b_syllogism_zero_shot, qwen25_1p5b_syllogism_few_shot,
+#   qwen25_3b_conditional_zero_shot.
+# Writes scoring/scores_test.json (any stale copy is deleted first). Missing or
+# invalid submissions are scored with the worst value of every metric.
+set -u
 cd /home/user
-
 mkdir -p scoring
-
-python -m eval.test.evaluate \
-  --predictions "$@" \
-  --scores scoring/scores_test.json \
-  --train-scores scoring/scores_train.json
+rm -f scoring/scores_test.json
+python -m eval.test.evaluate

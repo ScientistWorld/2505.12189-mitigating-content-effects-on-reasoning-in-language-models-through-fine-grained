@@ -1,29 +1,16 @@
 #!/bin/bash
-# Run a baseline method from the paper.
-#
-# Baselines are simple reference methods the paper compares against. 
-# Implement this only if applicable, i.e. the paper has baselines.
-# You do not need to implement all baselines to begin — 
-# just enough to validate that the evaluation pipeline works 
-# and provide a reference point. You can decide to expand more baselines later.
-# Each baseline must be actually run and scored through evaluate.sh
-# so the numbers are verified, not self-reported.
-# You can decide what this baseline script should do yourself.
-#
-# Usage:
-#   bash scripts/baseline.sh <name>
-
+# Unsteered baseline (alpha = 0): the same models and prompts with no
+# intervention. Writes outputs/baseline_unsteered/<experiment>/predictions.jsonl
+# and scores it on the dev split (outputs/baseline_unsteered/scores_dev.json).
+# Reuses outputs/<experiment>/runs/base.json when the method already ran.
 set -e
-
 cd /home/user
-
-python -m method.steering \
-  --model-path data/downloads/Qwen2.5-1.5B-Instruct \
-  --data-dir data/syllogistic_reasoning \
-  --output-dir outputs/qwen25_1p5b_base \
-  --train-per-category "${TRAIN_PER_CATEGORY:-40}" \
-  --test-per-category "${TEST_PER_CATEGORY:-60}" \
-  --alpha-values=0 \
-  --seed "${SEED:-0}"
-
-bash scripts/evaluate.sh outputs/qwen25_1p5b_base/predictions.jsonl
+for exp in qwen25_1p5b_syllogism_zero_shot qwen25_1p5b_syllogism_few_shot qwen25_3b_conditional_zero_shot; do
+  if [ ! -f "outputs/$exp/runs/base.json" ]; then
+    python -m method.steering --experiment "$exp" --variants none
+  fi
+  python -m method.steering --experiment "$exp" --submit-only --submit-config base \
+    --submit-dir outputs/baseline_unsteered
+done
+python -m eval.train.evaluate --outputs-dir outputs/baseline_unsteered \
+  --scores outputs/baseline_unsteered/scores_dev.json

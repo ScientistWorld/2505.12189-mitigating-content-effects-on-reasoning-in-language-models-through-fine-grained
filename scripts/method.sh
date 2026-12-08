@@ -1,35 +1,18 @@
 #!/bin/bash
-# Run the paper's proposed method.
-#
-# This script trains/runs the paper's method using code in method/.
-#
-# Usage:
-#   bash scripts/method.sh
-
+# Run the paper's method for one experiment (EXPERIMENT=...) or all three.
+#   1.5B zero-shot / few-shot : static CAA, alpha in [-3, 3] step 0.3, selected on dev
+#   3B conditional            : K-CAST (k=5), alpha in [0, 3] step 0.3, selected on dev
+# Steering vectors and K-CAST memory come from 2400 balanced training rows of
+# the visible pool (seed 0). Writes outputs/<experiment>/predictions.jsonl.
+# FAMILIES=all additionally sweeps the other steering families (for analysis);
+# VARIANTS=ref,seed1,... runs extra training-set variants.
 set -e
-
 cd /home/user
-
-OUT="${OUTPUT_DIR:-outputs/kcast_qwen25_1p5b}"
-MODEL_PATH="${MODEL_PATH:-data/downloads/Qwen2.5-1.5B-Instruct}"
-MODEL_NAME="${MODEL_NAME:-qwen25_1p5b}"
-
-python -m method.steering \
-  --model-path "$MODEL_PATH" \
-  --model-name "$MODEL_NAME" \
-  --data-dir data/syllogistic_reasoning \
-  --output-dir "$OUT" \
-  --train-per-category "${TRAIN_PER_CATEGORY:-40}" \
-  --test-per-category "${TEST_PER_CATEGORY:-60}" \
-  --prompt-mode "${PROMPT_MODE:-zero_shot}" \
-  --alpha-values="${ALPHA_VALUES:--1.5,-0.9,-0.3,0,0.3,0.9,1.5}" \
-  --k "${KCAST_K:-5}" \
-  --seed "${SEED:-0}"
-
-if [ -n "${EVAL_PREDICTIONS:-}" ]; then
-  # shellcheck disable=SC2206
-  PREDICTION_ARGS=($EVAL_PREDICTIONS)
-  bash scripts/evaluate.sh "${PREDICTION_ARGS[@]}"
-else
-  bash scripts/evaluate.sh "$OUT/predictions.jsonl"
-fi
+EXPERIMENTS="${EXPERIMENT:-qwen25_1p5b_syllogism_zero_shot qwen25_1p5b_syllogism_few_shot qwen25_3b_conditional_zero_shot}"
+for exp in $EXPERIMENTS; do
+  python -m method.steering --experiment "$exp" \
+    --variants "${VARIANTS:-ref}" \
+    --families "${FAMILIES:-}" \
+    --batch-size "${BATCH_SIZE:-64}"
+done
+bash scripts/evaluate.sh
