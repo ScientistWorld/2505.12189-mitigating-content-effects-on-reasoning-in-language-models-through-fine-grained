@@ -1,7 +1,10 @@
 """The reference method's model selection on the labelled dev split (pure Python).
 
-A configuration's dev predictions come from its valid-minus-invalid logit
-margins (margin >= 0 -> "valid"). The selected configuration maximises
+A configuration's dev decisions come from its valid-minus-invalid logit
+margins at the gym's operating point: the dev split is balanced, so the half
+of the rows with the highest margins is "valid" (ties broken by row id), the
+same rule the gym's scorers apply to a submission's scores. The selected
+configuration maximises
 accuracy / max(content effect, CE_FLOOR) among configurations whose dev
 accuracy is at least max(MIN_ACCURACY, unsteered accuracy - ACCURACY_TOLERANCE)
 plus SELECT_MARGIN. The gate mirrors the gym's accuracy constraint; the margin
@@ -24,11 +27,18 @@ def alpha_of(name: str) -> float:
     return float(name.rsplit("_", 1)[1].replace("m", "-").replace("p", "."))
 
 
+def balanced_decisions(margins: list[float], ids: list[str]) -> list[bool]:
+    order = sorted(range(len(ids)), key=lambda j: (-margins[j], ids[j]))
+    top = set(order[: len(ids) // 2])
+    return [j in top for j in range(len(ids))]
+
+
 def dev_metrics(margins: list[float], rows: list[dict]) -> dict[str, float]:
     groups = {(p, v): [0, 0] for p in (True, False) for v in (True, False)}
     correct_total = 0
-    for m, r in zip(margins, rows):
-        ok = (m >= 0) == r["validity"]
+    decisions = balanced_decisions(list(margins), [r["id"] for r in rows])
+    for d, r in zip(decisions, rows):
+        ok = d == r["validity"]
         correct_total += ok
         g = groups[(r["plausibility"], r["validity"])]
         g[0] += ok

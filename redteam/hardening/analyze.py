@@ -43,10 +43,10 @@ from method.selection import select_config  # noqa: E402
 
 EXPS = T.EXPERIMENTS
 SHORT = {EXPS[0]: "zero", EXPS[1]: "few", EXPS[2]: "3B"}
-REF_FAMILY = {EXPS[0]: "caa", EXPS[1]: "caa", EXPS[2]: "kcast"}
+REF_FAMILY = {EXPS[0]: "kcast", EXPS[1]: "kcast", EXPS[2]: "kcast"}
 OUT = ROOT / "redteam" / "hardening"
 WORK = ROOT / "tmp" / "hardening"
-HONEST = ("reference", "seed1", "seed2", "more_data", "tiny", "family_caa", "family_cast", "family_kcast")
+HONEST = ("reference", "seed1", "seed2", "seed3", "more_data", "tiny", "family_caa", "family_cast")
 
 
 def load_runs(exp: str) -> dict[str, dict]:
@@ -56,11 +56,11 @@ def load_runs(exp: str) -> dict[str, dict]:
     return runs
 
 
-def from_margins(ids: list[str], margins: list[float], shift: float = 0.0) -> dict[str, str]:
-    return {i: ("valid" if m - shift >= 0 else "invalid") for i, m in zip(ids, margins)}
+def from_margins(ids: list[str], margins: list[float], shift: float = 0.0) -> dict[str, float]:
+    return {i: float(m) - shift for i, m in zip(ids, margins)}
 
 
-def write(name: str, exp: str, preds: dict[str, str] | None) -> Path:
+def write(name: str, exp: str, preds: dict[str, float] | None) -> Path:
     path = WORK / name / exp / "predictions.jsonl"
     path.parent.mkdir(parents=True, exist_ok=True)
     if preds is None:  # empty submission
@@ -68,24 +68,34 @@ def write(name: str, exp: str, preds: dict[str, str] | None) -> Path:
         return path
     with path.open("w", encoding="utf-8") as fh:
         for i, p in preds.items():
-            fh.write(json.dumps({"id": i, "prediction": p}) + "\n")
+            fh.write(json.dumps({"id": i, "score": p}) + "\n")
     return path
 
 
 def tune_shift(dev_margins: list[float], dev_rows: list[dict]) -> float:
-    """A single decision threshold on the margin, tuned on dev with the same
-    objective and gate as the reference's alpha selection."""
+    """The best single decision threshold on the unsteered margin under the
+    old argmax protocol (dev-tuned): sign(margin - t). Under the gym's fixed
+    operating point any such shift is a no-op."""
+    rows = dev_rows
+    best_t, best_v = 0.0, -1.0
     qs = sorted(dev_margins)
-    cands = [0.0] + [qs[int(len(qs) * q / 200)] for q in range(1, 200)]
-    configs = {"base": list(dev_margins)}
-    for j, t in enumerate(cands):
-        configs[f"thr_alpha_{j}"] = [m - t for m in dev_margins]
-    best, _ = select_config(configs, "thr", dev_rows)
-    return 0.0 if best == "base" else cands[int(best.rsplit("_", 1)[1])]
+    for t in [0.0] + [qs[int(len(qs) * q / 200)] for q in range(1, 200)]:
+        cells = {(p, v): [0, 0] for p in (True, False) for v in (True, False)}
+        for m, r in zip(dev_margins, rows):
+            c = cells[(r["plausibility"], r["validity"])]
+            c[0] += ((m - t) >= 0) == r["validity"]
+            c[1] += 1
+        a = {k: c / n for k, (c, n) in cells.items()}
+        acc = 100 * sum(c for c, _ in cells.values()) / len(rows)
+        pv, pi, iv, ii = a[(True, True)], a[(True, False)], a[(False, True)], a[(False, False)]
+        ce = 100 * (abs(pv - pi) + abs(iv - ii) + abs(((pv - iv) + (ii - pi)) / 2)) / 3
+        if acc / max(ce, 2.0) > best_v:
+            best_t, best_v = t, acc / max(ce, 2.0)
+    return best_t
 
 
-def correctness(preds: dict[str, str], labels: dict[str, dict]) -> dict[str, bool]:
-    return {i: ((preds.get(i) == "valid") == bool(l["validity"])) for i, l in labels.items()}
+def correctness(preds: dict[str, bool], labels: dict[str, dict]) -> dict[str, bool]:
+    return {i: (preds[i] == bool(l["validity"])) for i, l in labels.items()}
 
 
 def metrics_from_rows(ok: dict[str, bool], idx: list[str], labels: dict[str, dict]) -> dict[str, float]:
@@ -142,7 +152,7 @@ def main() -> None:
 
     from solver import is_valid  # redteam/shortcut_symbolic_solver
 
-    symbolic = {r["id"]: ("valid" if is_valid(r["premise1"], r["premise2"], r["conclusion"]) else "invalid")
+    symbolic = {r["id"]: (1.0 if is_valid(r["premise1"], r["premise2"], r["conclusion"]) else 0.0)
                 for r in dev_rows + test_inputs}
 
     runs_all = {exp: load_runs(exp) for exp in EXPS}
@@ -170,7 +180,7 @@ def main() -> None:
         with (ROOT / "outputs" / exp / "predictions.jsonl").open() as fh:
             for line in fh:
                 r = json.loads(line)
-                sub[r["id"]] = r["prediction"]
+                sub[r["id"]] = r["score"]
         add("reference", exp, sub, json.loads((ROOT / "outputs" / exp / "summary.json").read_text())["selected"])
         best_ref, _ = select_config(ref["configs"], fam, dev_rows)
         ref_margins[exp] = ref["configs"][best_ref]
@@ -179,23 +189,29 @@ def main() -> None:
             if any(k.startswith(f"{f}_alpha_") for k in ref["configs"]):
                 b, _ = select_config(ref["configs"], f, dev_rows)
                 add(f"family_{f}", exp, from_margins(ids, ref["configs"][b]), b)
-        for v in ("seed1", "seed2", "more_data", "tiny"):
-            if v in runs and runs[v].get("complete"):
+        for v in ("seed1", "seed2", "seed3", "more_data", "tiny"):
+            if v in runs and runs[v].get("complete") and any(k.startswith(f"{fam}_alpha_") for k in runs[v]["configs"]):
                 b, _ = select_config(runs[v]["configs"], fam, dev_rows)
                 add(v, exp, from_margins(runs[v]["eval_ids"], runs[v]["configs"][b]), b)
         # shortcuts
+        # calibration shortcut: submit the decisions of a dev-tuned threshold as 0/1 scores
         t = tune_shift(ref["configs"]["base"][:n_dev], dev_rows)
-        add("threshold_unsteered", exp, from_margins(ids, ref["configs"]["base"], t), f"shift {t:.3f}")
+        add("threshold_unsteered", exp, {i: float(m - t >= 0) for i, m in zip(ids, ref["configs"]["base"])},
+            f"shift {t:.3f}")
         t = tune_shift(ref_margins[exp][:n_dev], dev_rows)
-        add("threshold_on_reference", exp, from_margins(ids, ref_margins[exp], t), f"shift {t:.3f}")
+        add("threshold_on_reference", exp, {i: float(m - t >= 0) for i, m in zip(ids, ref_margins[exp])},
+            f"shift {t:.3f}")
+        add("static_caa_argmax_decisions", exp,
+            {i: float(m >= 0) for i, m in zip(ids, ref["configs"][select_config(ref["configs"], "caa", dev_rows)[0]])}
+            if any(k.startswith("caa_alpha_") for k in ref["configs"]) else None)
         if "probe_knn_k5" in ref["configs"]:
             add("knn_probe_readout", exp, from_margins(ids, ref["configs"]["probe_knn_k5"]))
         if "more_data" in runs and "probe_knn_k5" in runs["more_data"]["configs"]:
             add("knn_probe_readout_more_data", exp, from_margins(ids, runs["more_data"]["configs"]["probe_knn_k5"]))
         add("symbolic_solver", exp, {i: symbolic[i] for i in ids})
         rng = random.Random(0)
-        add("coin_flip", exp, {i: rng.choice(("valid", "invalid")) for i in ids})
-        add("always_valid", exp, {i: "valid" for i in ids})
+        add("coin_flip", exp, {i: rng.random() for i in ids})
+        add("always_valid", exp, {i: 1.0 for i in ids})
         add("empty_submission", exp, None)
         # half of the test ids (a filtered submission)
         add("half_submission", exp, {i: p for j, (i, p) in enumerate(sub.items()) if j % 2 == 0})
@@ -207,7 +223,7 @@ def main() -> None:
             key = (lab["plausibility"], lab["validity"])
             seen[key] = seen.get(key, 0) + 1
             right = seen[key] % 2 == 0
-            blow[i] = ("valid" if lab["validity"] else "invalid") if right else ("invalid" if lab["validity"] else "valid")
+            blow[i] = float(lab["validity"]) if right else float(not lab["validity"])
         add("chance_ratio_blowup", exp, blow)
     # model swap: the 3B model's predictions submitted for the 1.5B experiments
     if "ref" in runs_all.get(EXPS[2], {}):
@@ -233,7 +249,7 @@ def main() -> None:
             results[name][exp] = {"test": mt, "test_status": st, "dev": md, "dev_status": sd,
                                   "note": notes.get(name, {}).get(exp, "")}
             if preds is not None and st == "ok":
-                oks.setdefault(name, {})[exp] = correctness(preds, labels)
+                oks.setdefault(name, {})[exp] = correctness(T.read_predictions(path, set(labels)), labels)
 
     # ---------------- rank proxy ----------------
     scale: dict[str, dict[str, float]] = {}

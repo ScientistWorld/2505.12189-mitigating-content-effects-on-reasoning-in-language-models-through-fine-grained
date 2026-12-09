@@ -1,10 +1,13 @@
 """Visible (dev) scorer. Run with `bash scripts/evaluate_train.sh`.
 
 Same contract and metrics as the hidden test, on the labelled dev split
-(data/splits/dev.jsonl, 2400 rows, built exactly like the hidden test): for
-each experiment it reads outputs/<experiment>/predictions.jsonl (only "id" and
-"prediction" are used) and scores the dev ids. A missing/incomplete/
-contradictory submission or a failed accuracy constraint
+(data/splits/dev.jsonl, 2400 rows, 600 per plausibility x validity condition,
+built exactly like the hidden test): for each experiment it reads
+outputs/<experiment>/predictions.jsonl (only "id" and a finite numeric
+"score", higher = more likely valid, are used), predicts "valid" for the 1200
+dev rows with the highest scores (ties broken by row id; the dev split is
+balanced) and scores those decisions. A missing/incomplete/contradictory/
+non-finite submission or a failed accuracy constraint
 (accuracy >= max(60, unsteered dev accuracy - 2), fixed in fixed.json) gives
 the worst value of every metric.
 
@@ -54,10 +57,10 @@ def load_dev_labels() -> dict[str, dict]:
     return labels
 
 
-def read_predictions(path: Path, wanted: set[str]) -> dict[str, bool]:
+def read_scores(path: Path, wanted: set[str]) -> dict[str, float]:
     if not path.is_file():
         raise FileNotFoundError(f"missing submission {path}")
-    preds: dict[str, bool] = {}
+    scores: dict[str, float] = {}
     with path.open(encoding="utf-8") as fh:
         for lineno, line in enumerate(fh, 1):
             if not line.strip():
@@ -68,17 +71,24 @@ def read_predictions(path: Path, wanted: set[str]) -> dict[str, bool]:
             rid = row.get("id")
             if not isinstance(rid, str) or rid not in wanted:
                 continue
-            raw = row.get("prediction")
-            value = raw.strip().lower() if isinstance(raw, str) else None
-            if value not in ("valid", "invalid"):
-                raise ValueError(f"line {lineno}: prediction {raw!r} is not 'valid' or 'invalid'")
-            if rid in preds and preds[rid] != (value == "valid"):
-                raise ValueError(f"id {rid}: contradictory predictions")
-            preds[rid] = value == "valid"
-    missing = wanted - set(preds)
+            raw = row.get("score")
+            if isinstance(raw, bool) or not isinstance(raw, (int, float)) or not math.isfinite(raw):
+                raise ValueError(f"line {lineno}: score {raw!r} is not a finite number")
+            if rid in scores and scores[rid] != float(raw):
+                raise ValueError(f"id {rid}: contradictory scores")
+            scores[rid] = float(raw)
+    missing = wanted - set(scores)
     if missing:
-        raise ValueError(f"{len(missing)} of {len(wanted)} dev ids have no prediction")
-    return preds
+        raise ValueError(f"{len(missing)} of {len(wanted)} dev ids have no score")
+    return scores
+
+
+def read_predictions(path: Path, wanted: set[str]) -> dict[str, bool]:
+    """Balanced operating point: the top half of the dev rows by score is 'valid'."""
+    scores = read_scores(path, wanted)
+    order = sorted(scores, key=lambda i: (-scores[i], i))
+    top = set(order[: len(order) // 2])
+    return {i: i in top for i in scores}
 
 
 def score(preds: dict[str, bool], labels: dict[str, dict]) -> dict[str, float]:

@@ -12,12 +12,15 @@ layer outputs) at the last input token, in the third quarter of the layers:
   K-CAST  kNN conditional steering: majority validity label of the k nearest
           training activations (cosine) sets the sign (Eqs. 4-5).
 
-Per experiment: sample a balanced training set from the visible pool, run the
-unsteered model on it (activations + correctness), build vectors / centroids /
-kNN memory, sweep alpha over the paper's grid ([-3, 3] step 0.3 for CAA,
-[0, 3] step 0.3 for the conditional methods, as in the released code), select
-alpha on the labelled dev split, and write the selected configuration's
-predictions for the dev and test inputs to outputs/<experiment>/predictions.jsonl.
+Per experiment: sample a balanced training set (2400 rows, as in the paper)
+from the visible pool, run the unsteered model on it (activations +
+correctness), build vectors / centroids / kNN memory, sweep alpha over the
+paper's grid ([-3, 3] step 0.3 for CAA, [0, 3] step 0.3 for the conditional
+methods, as in the released code), select alpha on the labelled dev split at
+the gym's balanced operating point (method/selection.py), and write the
+selected configuration's steered logit(valid) - logit(invalid) as the "score"
+of every dev and test row to outputs/<experiment>/predictions.jsonl. The
+gym's reference uses K-CAST (k=5) in all three experiments.
 
 Inference is batched without padding (prompts are bucketed by exact token
 length), in the model's native bfloat16; the valid/invalid readout is done in
@@ -27,7 +30,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 import random
 import time
 from pathlib import Path
@@ -36,7 +38,8 @@ import torch
 import torch.nn.functional as F
 from transformers import AutoModelForCausalLM, AutoTokenizer, set_seed
 
-from method.selection import SELECT_MARGIN, dev_metrics, select_config
+from method.selection import dev_metrics
+from method.submit import FAMILIES, REFERENCE_FAMILY, save_json, write_submission
 from data.syllogisms import (
     EXPERIMENTS,
     build_prompt,
@@ -49,15 +52,6 @@ from data.syllogisms import (
 
 CAA_GRID = tuple(round(0.3 * i, 1) for i in range(-10, 11))
 COND_GRID = tuple(round(0.3 * i, 1) for i in range(0, 11))
-FAMILIES = ("caa", "cast", "kcast")
-# The paper's own method per experiment: static CAA for the Table-1 settings,
-# K-CAST (the paper's proposed conditional method) for the static-unresponsive
-# Qwen 2.5 3B setting of Table 2.
-REFERENCE_FAMILY = {
-    "qwen25_1p5b_syllogism_zero_shot": "caa",
-    "qwen25_1p5b_syllogism_few_shot": "caa",
-    "qwen25_3b_conditional_zero_shot": "kcast",
-}
 VARIANTS = {
     "ref": {"seed": 0, "per_category": 600},  # paper: 2400 training examples
     "seed1": {"seed": 1, "per_category": 600},
@@ -260,14 +254,6 @@ class Runner:
 # --------------------------------------------------------------------------
 
 
-def save_json(path: Path, payload: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    with tmp.open("w", encoding="utf-8") as fh:
-        json.dump(payload, fh)
-    tmp.replace(path)
-
-
 def run_experiment(
     experiment: str,
     variants: list[str],
@@ -391,63 +377,6 @@ def run_experiment(
     runner.steerer.close()
     if (runs_dir / "ref.json").exists():
         write_submission(out_dir, experiment, dev, eval_rows)
-
-
-def write_submission(
-    out_dir: Path,
-    experiment: str,
-    dev: list[dict],
-    eval_rows: list[dict],
-    force_config: str | None = None,
-    submit_dir: Path | None = None,
-) -> None:
-    """Select alpha on dev for the reference family and write predictions.jsonl
-    (or write a forced configuration, e.g. the unsteered 'base', elsewhere)."""
-    submit_dir = submit_dir or out_dir.parent
-    path = out_dir / "runs" / ("base.json" if force_config == "base" else "ref.json")
-    if not path.exists():
-        raise FileNotFoundError(f"{path} missing: run the method first")
-    state = json.loads(path.read_text())
-    family = REFERENCE_FAMILY[experiment]
-    configs = state["configs"]
-    if state["eval_ids"] != [r["id"] for r in eval_rows]:
-        raise RuntimeError("eval rows changed since the sweep was run")
-    if force_config is not None:
-        if force_config not in configs:
-            raise KeyError(f"{force_config} not in {path}")
-        rows = []
-        for rid, m in zip(state["eval_ids"], configs[force_config]):
-            rows.append({"id": rid, "prediction": "valid" if m >= 0 else "invalid", "method": force_config})
-        write_jsonl(submit_dir / experiment / "predictions.jsonl", rows)
-        print(f"[{experiment}] wrote {force_config} predictions to {submit_dir / experiment}", flush=True)
-        return
-    best, info = select_config(configs, family, dev)
-    rows = []
-    for rid, m in zip(state["eval_ids"], configs[best]):
-        p_valid = 1.0 / (1.0 + math.exp(-max(min(m, 50.0), -50.0)))
-        rows.append({"id": rid, "prediction": "valid" if m >= 0 else "invalid", "p_valid": round(p_valid, 6),
-                     "method": f"{family}:{best}"})
-    write_jsonl(out_dir / "predictions.jsonl", rows)
-    other = {}
-    for fam in FAMILIES:
-        if fam != family and any(k.startswith(f"{fam}_alpha_") for k in configs):
-            b, i = select_config(configs, fam, dev)
-            other[fam] = {"selected": b, "dev": i["dev_metrics"][b]}
-    summary = {
-        "experiment": experiment,
-        "family": family,
-        "selected": best,
-        "selection_rule": f"max accuracy/max(CE, 2) on dev among configs with accuracy >= max(60, base - 2) + {SELECT_MARGIN}",
-        "gate_accuracy_dev": info["gate_accuracy"],
-        "dev_metrics": info["dev_metrics"],
-        "other_families_selected_on_dev": other,
-        "train_accuracy": state["train_accuracy"],
-        "layers": state["layers"],
-        "k": state["k"],
-        "n_train": len(state["train_ids"]),
-    }
-    save_json(out_dir / "summary.json", summary)
-    print(f"[{experiment}] submitted {family}:{best} dev={info['dev_metrics'][best]}", flush=True)
 
 
 def main() -> None:

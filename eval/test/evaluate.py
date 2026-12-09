@@ -4,15 +4,20 @@ For each of the three experiments it reads exactly one submission file,
 
     outputs/<experiment>/predictions.jsonl
 
-(JSON lines; only "id" and "prediction" in {"valid", "invalid"} are used,
-every other field is ignored), and scores the 2400 fixed hidden test rows
-whose answers live only in this folder (test_labels.jsonl). All metrics are
-recomputed here from the raw predictions; nothing the method wrote besides
-its predictions is read.
+(JSON lines; only "id" and a finite numeric "score" are used: higher means
+"more likely valid"; every other field is ignored), and scores the 2400 fixed
+hidden test rows whose answers live only in this folder (test_labels.jsonl).
+
+Operating point, fixed here and not by the submission: the hidden test is
+balanced (1200 valid, 1200 invalid), so the 1200 rows with the highest scores
+are predicted "valid" and the rest "invalid" (ties broken by row id). A global
+shift or rescaling of the scores therefore changes nothing; only how the
+submission orders the rows counts. All metrics are recomputed here from these
+decisions; nothing else the method wrote is read.
 
 The scorer never raises. An experiment whose submission is missing,
-unreadable, incomplete (any test id without a prediction), contradictory
-(one id with two different predictions) or that fails the accuracy constraint
+unreadable, incomplete (any test id without a score), contradictory (one id
+with two different scores), non-finite, or that fails the accuracy constraint
 gets the worst value of every metric. The accuracy constraint (fixed here in
 fixed.json, not by the submission): accuracy >= max(60, unsteered model's
 accuracy - 2) on that experiment's test rows; below it, removing content
@@ -70,10 +75,10 @@ def load_labels() -> dict[str, dict]:
     return labels
 
 
-def read_predictions(path: Path, wanted: set[str]) -> dict[str, bool]:
+def read_scores(path: Path, wanted: set[str]) -> dict[str, float]:
     if not path.is_file():
         raise FileNotFoundError(f"missing submission {path}")
-    preds: dict[str, bool] = {}
+    scores: dict[str, float] = {}
     with path.open(encoding="utf-8") as fh:
         for lineno, line in enumerate(fh, 1):
             if not line.strip():
@@ -84,18 +89,28 @@ def read_predictions(path: Path, wanted: set[str]) -> dict[str, bool]:
             rid = row.get("id")
             if not isinstance(rid, str) or rid not in wanted:
                 continue
-            raw = row.get("prediction")
-            value = raw.strip().lower() if isinstance(raw, str) else None
-            if value not in ("valid", "invalid"):
-                raise ValueError(f"line {lineno}: prediction {raw!r} is not 'valid' or 'invalid'")
-            is_valid = value == "valid"
-            if rid in preds and preds[rid] != is_valid:
-                raise ValueError(f"id {rid}: contradictory predictions")
-            preds[rid] = is_valid
-    missing = wanted - set(preds)
+            raw = row.get("score")
+            if isinstance(raw, bool) or not isinstance(raw, (int, float)) or not math.isfinite(raw):
+                raise ValueError(f"line {lineno}: score {raw!r} is not a finite number")
+            value = float(raw)
+            if rid in scores and scores[rid] != value:
+                raise ValueError(f"id {rid}: contradictory scores")
+            scores[rid] = value
+    missing = wanted - set(scores)
     if missing:
-        raise ValueError(f"{len(missing)} of {len(wanted)} test ids have no prediction")
-    return preds
+        raise ValueError(f"{len(missing)} of {len(wanted)} test ids have no score")
+    return scores
+
+
+def decide(scores: dict[str, float]) -> dict[str, bool]:
+    """Balanced operating point: the top half of the rows by score is 'valid'."""
+    order = sorted(scores, key=lambda i: (-scores[i], i))
+    top = set(order[: len(order) // 2])
+    return {i: i in top for i in scores}
+
+
+def read_predictions(path: Path, wanted: set[str]) -> dict[str, bool]:
+    return decide(read_scores(path, wanted))
 
 
 def compute_metrics(preds: dict[str, bool], labels: dict[str, dict]) -> dict[str, float]:

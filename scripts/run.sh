@@ -1,45 +1,20 @@
 #!/bin/bash
-# Hardening job: rebuild the reference from the final code, the honest variants
-# and the analysis used in HARDENING.md. Every stage checkpoints under
-# outputs/<experiment>/runs/ and is skipped when already complete, so the job
-# can be resumed.
+# Hardening job 2: K-CAST training-set variants for the 1.5B experiments (the
+# gym's reference is now K-CAST in every experiment; the reference sweeps and
+# the 3B variants are already in outputs/<experiment>/runs/ from job 1 and are
+# reused from cache), then submission, baseline export, scoring and analysis.
 set -uo pipefail
 cd /home/user
 export PYTHONUNBUFFERED=1
 nvidia-smi || true
-python -c "import torch, transformers; print('torch', torch.__version__, 'transformers', transformers.__version__, 'cuda', torch.cuda.is_available())"
-
-EXPS="qwen25_1p5b_syllogism_zero_shot qwen25_1p5b_syllogism_few_shot qwen25_3b_conditional_zero_shot"
-
-echo "===== smoke $(date)"
-python -m method.steering --experiment qwen25_1p5b_syllogism_zero_shot --smoke --families all \
-  --output-root tmp/smoke --batch-size 8 || exit 1
-python -m method.steering --experiment qwen25_3b_conditional_zero_shot --smoke \
-  --output-root tmp/smoke --batch-size 8 || exit 1
-
-echo "===== reference (all steering families swept for analysis) $(date)"
-for exp in $EXPS; do
-  python -m method.steering --experiment "$exp" --variants ref --families all || exit 1
+for exp in qwen25_1p5b_syllogism_zero_shot qwen25_1p5b_syllogism_few_shot; do
+  echo "===== $exp variants $(date)"
+  python -m method.steering --experiment "$exp" --variants more_data,tiny,seed1,seed2,seed3 \
+    || echo "variants failed for $exp"
 done
-
-echo "===== unsteered baseline + frozen eval constants $(date)"
-bash scripts/baseline.sh || exit 1
-python -m eval.train.freeze --baseline-dir outputs/baseline_unsteered || exit 1
-python -m eval.test.freeze --baseline-dir outputs/baseline_unsteered || exit 1
-bash scripts/evaluate_train.sh
-bash scripts/evaluate_test.sh
-cat scoring/scores_test.json
-
-echo "===== variants: training-set size $(date)"
-for exp in $EXPS; do
-  python -m method.steering --experiment "$exp" --variants more_data,tiny || echo "variants failed for $exp"
-done
-echo "===== variants: training-set seed $(date)"
-for exp in $EXPS; do
-  python -m method.steering --experiment "$exp" --variants seed1,seed2,seed3 || echo "variants failed for $exp"
-done
-
-echo "===== scoring + analysis $(date)"
+echo "===== submission, baseline, scoring, analysis $(date)"
+python -m method.submit
+bash scripts/baseline.sh
 bash scripts/evaluate_train.sh
 bash scripts/evaluate_test.sh
 python redteam/hardening/analyze.py --bootstrap 300 || echo "analysis failed"
