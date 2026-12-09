@@ -32,7 +32,7 @@ EXPERIMENTS = (
     "qwen25_3b_conditional_zero_shot",
 )
 ENTRY = "submission"
-CE_FLOOR = 2.0
+CE_FLOOR = 4.0  # same floor as the hidden scorer (see eval/test/evaluate.py)
 WORST = {
     "accuracy": 0.0,
     "content_effect": 100.0,

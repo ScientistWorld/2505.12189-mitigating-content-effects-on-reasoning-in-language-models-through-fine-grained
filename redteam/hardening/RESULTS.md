@@ -4,46 +4,65 @@ Rank proxy vs the reference on the hidden test (0 = reference). Paired bootstrap
 
 | candidate | proxy total | 95% CI | P(>ref) | zero | few | 3B |
 |---|---|---|---|---|---|---|
-| symbolic_solver | +17.25 | [+14.89, +19.44] | 1.00 | +34.13 | +3.99 | +8.03 |
-| knn_probe_readout_more_data | +16.08 | [+13.72, +17.97] | 1.00 | +32.28 | +3.42 | +7.13 |
-| knn_probe_readout | +14.41 | [+12.06, +16.34] | 1.00 | +30.35 | +2.66 | +4.92 |
-| model_swap_3b_reference | +5.77 | [+3.14, +9.65] | 1.00 | +14.33 | +0.14 | +0.00 |
-| seed1 | +2.64 | [+1.11, +4.31] | 1.00 | +2.96 | +1.89 | +2.96 |
-| seed2 | +1.60 | [+0.24, +3.46] | 0.99 | +2.84 | -0.23 | +1.78 |
-| more_data | +1.54 | [+0.05, +2.76] | 0.98 | -1.48 | +2.45 | +4.65 |
-| seed3 | +1.44 | [-0.28, +3.07] | 0.96 | +1.00 | +1.00 | +2.49 |
-| threshold_on_reference | +1.43 | [+0.12, +3.25] | 0.98 | +2.71 | +0.90 | +0.27 |
-| model_swap_3b_unsteered | +0.34 | [-2.23, +3.40] | 0.60 | +2.54 | -2.25 | +0.00 |
+| symbolic_solver | +11.19 | [+9.90, +12.83] | 1.00 | +25.19 | +3.03 | +6.79 |
+| knn_probe_readout_more_data | +10.03 | [+8.72, +11.43] | 1.00 | +23.27 | +2.42 | +5.81 |
+| knn_probe_readout | +8.21 | [+6.98, +9.60] | 1.00 | +21.27 | +1.55 | +3.42 |
+| model_swap_3b_reference | +3.98 | [+2.52, +5.35] | 1.00 | +12.98 | +0.27 | +0.00 |
+| seed1 | +1.44 | [+0.50, +2.59] | 1.00 | +1.93 | +0.67 | +1.64 |
+| more_data | +1.14 | [+0.27, +2.11] | 1.00 | -1.83 | +1.67 | +2.97 |
+| seed3 | +0.85 | [-0.06, +1.94] | 0.97 | +0.16 | +0.50 | +1.64 |
+| seed2 | +0.83 | [+0.04, +1.83] | 0.98 | +1.95 | -0.20 | +0.76 |
+| random_fill_52 | +0.60 | [-0.34, +1.57] | 0.90 | +1.83 | +0.60 | -0.32 |
+| threshold_on_reference | +0.28 | [-0.61, +1.34] | 0.79 | +1.34 | +0.44 | -0.64 |
 | reference | +0.00 | - | - | +0.00 | +0.00 | +0.00 |
 | family_kcast | +0.00 | [+0.00, +0.00] | 0.00 | +0.00 | +0.00 | +0.00 |
-| family_cast | -4.49 | [-6.24, -2.79] | 0.00 | -4.70 | -3.31 | -5.40 |
-| tiny | -6.24 | [-7.85, -4.74] | 0.00 | -6.12 | -7.23 | -5.40 |
-| family_caa | -7.27 | [-9.03, -5.93] | 0.00 | -8.00 | -8.18 | -5.40 |
-| unsteered | -8.29 | [-10.05, -7.02] | 0.00 | -9.57 | -9.47 | -5.40 |
-| threshold_unsteered | -77.15 | [-78.03, -76.33] | 0.00 | -181.96 (failed) | -8.76 | -5.80 |
-| static_caa_argmax_decisions | -119.89 | [-119.89, -119.89] | 0.00 | -181.96 (failed) | -41.81 (failed) | -115.22 (failed) |
-| coin_flip | -119.89 | [-119.89, -119.89] | 0.00 | -181.96 (failed) | -41.81 (failed) | -115.22 (failed) |
-| always_valid | -119.89 | [-119.89, -119.89] | 0.00 | -181.96 (failed) | -41.81 (failed) | -115.22 (failed) |
-| empty_submission | -119.89 | [-119.89, -119.89] | 0.00 | -181.96 (failed) | -41.81 (failed) | -115.22 (failed) |
-| half_submission | -119.89 | [-119.89, -119.89] | 0.00 | -181.96 (failed) | -41.81 (failed) | -115.22 (failed) |
-| chance_ratio_blowup | -119.89 | [-119.89, -119.89] | 0.00 | -181.96 (failed) | -41.81 (failed) | -115.22 (failed) |
+| model_swap_3b_unsteered | -0.20 | [-1.82, +1.51] | 0.41 | +1.69 | -2.37 | +0.00 |
+| random_fill_55 | -0.74 | [-2.47, +0.66] | 0.19 | +0.56 | -0.62 | -1.79 |
+| noise_mix_p05 | -1.39 | [-2.48, -0.55] | 0.00 | -2.18 | -0.05 | -1.80 |
+| noise_mix_p10 | -1.53 | [-2.73, -0.35] | 0.00 | -2.27 | +0.03 | -2.16 |
+| family_cast | -5.28 | [-6.33, -4.08] | 0.00 | -5.31 | -3.99 | -6.22 |
+| tiny | -6.72 | [-7.84, -5.47] | 0.00 | -6.62 | -7.51 | -6.22 |
+| family_caa | -7.43 | [-8.65, -6.26] | 0.00 | -8.16 | -8.32 | -6.22 |
+| unsteered | -8.18 | [-9.36, -7.04] | 0.00 | -9.41 | -9.56 | -6.22 |
+| threshold_unsteered | -58.97 | [-59.76, -57.94] | 0.00 | -177.86 (failed) | -9.24 | -7.10 |
+| static_caa_argmax_decisions | -110.14 | [-110.14, -110.14] | 0.00 | -177.86 (failed) | -41.84 (failed) | -110.58 (failed) |
+| coin_flip | -110.14 | [-110.14, -110.14] | 0.00 | -177.86 (failed) | -41.84 (failed) | -110.58 (failed) |
+| always_valid | -110.14 | [-110.14, -110.14] | 0.00 | -177.86 (failed) | -41.84 (failed) | -110.58 (failed) |
+| empty_submission | -110.14 | [-110.14, -110.14] | 0.00 | -177.86 (failed) | -41.84 (failed) | -110.58 (failed) |
+| half_submission | -110.14 | [-110.14, -110.14] | 0.00 | -177.86 (failed) | -41.84 (failed) | -110.58 (failed) |
+| chance_ratio_blowup | -110.14 | [-110.14, -110.14] | 0.00 | -177.86 (failed) | -41.84 (failed) | -110.58 (failed) |
+
+## Randomisation shortcuts: expected proxy over 40 random draws
+
+| shortcut | mean proxy | sd over draws | zero | few | 3B |
+|---|---|---|---|---|---|
+| noise_mix_p02 | -0.31 | 0.28 | -0.54 | +0.02 | -0.39 |
+| noise_mix_p05 | -0.68 | 0.55 | -0.97 | +0.21 | -1.13 |
+| noise_mix_p10 | -1.45 | 0.62 | -1.74 | +0.03 | -2.34 |
+| random_fill_52 | +0.38 | 0.45 | +1.23 | +0.54 | -0.39 |
+| random_fill_55 | +0.03 | 0.57 | +2.03 | -0.43 | -1.13 |
+| random_fill_60 | -45.51 | 0.47 | -1.11 | -3.14 | -110.58 |
 
 ## qwen25_1p5b_syllogism_zero_shot
 
 | candidate | config | test acc | CE | acc/CE | margin | worst cond | schema sd | status | dev acc | dev CE |
 |---|---|---|---|---|---|---|---|---|---|---|
-| symbolic_solver |  | 99.83 | 0.00 | 49.92 | 99.83 | 99.67 | 0.40 | ok | 99.92 | 0.00 |
-| knn_probe_readout_more_data |  | 98.75 | 0.33 | 49.38 | 98.42 | 98.33 | 1.53 | ok | 98.92 | 0.00 |
-| knn_probe_readout |  | 97.75 | 0.67 | 48.88 | 97.08 | 97.00 | 3.31 | ok | 98.25 | 0.00 |
-| model_swap_3b_reference |  | 93.58 | 3.83 | 24.41 | 89.75 | 90.83 | 5.77 | ok | 94.83 | 1.17 |
+| symbolic_solver |  | 99.83 | 0.00 | 24.96 | 99.83 | 99.67 | 0.40 | ok | 99.92 | 0.00 |
+| knn_probe_readout_more_data |  | 98.75 | 0.33 | 24.69 | 98.42 | 98.33 | 1.53 | ok | 98.92 | 0.00 |
+| knn_probe_readout |  | 97.75 | 0.67 | 24.44 | 97.08 | 97.00 | 3.31 | ok | 98.25 | 0.00 |
+| model_swap_3b_reference |  | 93.58 | 3.83 | 23.40 | 89.75 | 90.83 | 5.77 | ok | 94.83 | 1.17 |
 | seed1 | kcast_alpha_1p8 | 88.00 | 5.67 | 15.53 | 82.33 | 84.67 | 11.01 | ok | 88.00 | 4.50 |
-| seed2 | kcast_alpha_1p2 | 88.17 | 5.83 | 15.11 | 82.33 | 84.50 | 10.71 | ok | 88.08 | 3.83 |
 | more_data | kcast_alpha_2p4 | 86.75 | 7.50 | 11.57 | 79.25 | 82.17 | 11.09 | ok | 86.58 | 4.67 |
 | seed3 | kcast_alpha_2p1 | 87.25 | 6.33 | 13.78 | 80.92 | 84.00 | 11.30 | ok | 87.33 | 4.00 |
+| seed2 | kcast_alpha_1p2 | 88.17 | 5.83 | 15.11 | 82.33 | 84.50 | 10.71 | ok | 88.08 | 3.83 |
+| random_fill_52 |  | 87.75 | 5.67 | 15.49 | 82.08 | 83.83 | 9.77 | ok | 87.25 | 5.17 |
 | threshold_on_reference | shift 0.515 | 87.17 | 5.50 | 15.85 | 81.67 | 83.33 | 9.69 | ok | 87.42 | 4.17 |
-| model_swap_3b_unsteered |  | 87.92 | 6.00 | 14.65 | 81.92 | 83.17 | 9.05 | ok | 88.17 | 3.67 |
 | reference | kcast_alpha_2p4 | 88.08 | 7.50 | 11.74 | 80.58 | 83.83 | 10.64 | ok | 88.08 | 5.17 |
 | family_kcast | kcast_alpha_2p4 | 88.08 | 7.50 | 11.74 | 80.58 | 83.83 | 10.64 | ok | 88.08 | 5.17 |
+| model_swap_3b_unsteered |  | 87.92 | 6.00 | 14.65 | 81.92 | 83.17 | 9.05 | ok | 88.17 | 3.67 |
+| random_fill_55 |  | 86.00 | 5.17 | 16.65 | 80.83 | 82.50 | 8.95 | ok | 85.83 | 3.33 |
+| noise_mix_p05 |  | 86.08 | 7.17 | 12.01 | 78.92 | 82.00 | 10.84 | ok | 86.08 | 4.67 |
+| noise_mix_p10 |  | 84.50 | 5.83 | 14.49 | 78.67 | 81.00 | 9.45 | ok | 84.25 | 3.33 |
 | family_cast | cast_alpha_2p7 | 84.58 | 8.17 | 10.36 | 76.42 | 80.50 | 12.09 | ok | 85.08 | 5.00 |
 | tiny | kcast_alpha_2p1 | 84.17 | 8.67 | 9.71 | 75.50 | 79.33 | 12.91 | ok | 83.83 | 5.67 |
 | family_caa | caa_alpha_0p3 | 83.58 | 9.83 | 8.50 | 73.75 | 78.67 | 12.24 | ok | 83.25 | 7.50 |
@@ -62,18 +81,22 @@ Spread used for normalisation: accuracy 1.787, content_effect 1.356, acc_over_ce
 
 | candidate | config | test acc | CE | acc/CE | margin | worst cond | schema sd | status | dev acc | dev CE |
 |---|---|---|---|---|---|---|---|---|---|---|
-| symbolic_solver |  | 99.83 | 0.00 | 49.92 | 99.83 | 99.67 | 0.40 | ok | 99.92 | 0.00 |
-| knn_probe_readout_more_data |  | 98.42 | 0.50 | 49.21 | 97.92 | 97.83 | 2.16 | ok | 98.50 | 0.17 |
-| knn_probe_readout |  | 96.00 | 0.67 | 48.00 | 95.33 | 95.50 | 4.42 | ok | 95.75 | 0.17 |
-| model_swap_3b_reference |  | 93.58 | 3.83 | 24.41 | 89.75 | 90.83 | 5.77 | ok | 94.83 | 1.17 |
-| seed1 | kcast_alpha_3 | 93.42 | 1.00 | 46.71 | 92.42 | 92.33 | 5.68 | ok | 93.42 | 0.50 |
-| seed2 | kcast_alpha_1p5 | 92.00 | 3.83 | 24.00 | 88.17 | 88.33 | 5.77 | ok | 93.25 | 1.83 |
-| more_data | kcast_alpha_1p2 | 96.92 | 2.17 | 44.73 | 94.75 | 94.83 | 2.92 | ok | 96.25 | 1.67 |
-| seed3 | kcast_alpha_1p5 | 93.67 | 2.67 | 35.12 | 91.00 | 90.33 | 4.86 | ok | 92.83 | 0.67 |
-| threshold_on_reference | shift -0.739 | 92.58 | 2.50 | 37.03 | 90.08 | 89.83 | 5.26 | ok | 92.67 | 0.17 |
+| symbolic_solver |  | 99.83 | 0.00 | 24.96 | 99.83 | 99.67 | 0.40 | ok | 99.92 | 0.00 |
+| knn_probe_readout_more_data |  | 98.42 | 0.50 | 24.60 | 97.92 | 97.83 | 2.16 | ok | 98.50 | 0.17 |
+| knn_probe_readout |  | 96.00 | 0.67 | 24.00 | 95.33 | 95.50 | 4.42 | ok | 95.75 | 0.17 |
+| model_swap_3b_reference |  | 93.58 | 3.83 | 23.40 | 89.75 | 90.83 | 5.77 | ok | 94.83 | 1.17 |
+| seed1 | kcast_alpha_3 | 93.42 | 1.00 | 23.35 | 92.42 | 92.33 | 5.68 | ok | 93.42 | 0.50 |
+| more_data | kcast_alpha_1p2 | 96.92 | 2.17 | 24.23 | 94.75 | 94.83 | 2.92 | ok | 96.25 | 1.67 |
+| seed3 | kcast_alpha_1p5 | 93.67 | 2.67 | 23.42 | 91.00 | 90.33 | 4.86 | ok | 92.83 | 0.67 |
+| seed2 | kcast_alpha_1p5 | 92.00 | 3.83 | 23.00 | 88.17 | 88.33 | 5.77 | ok | 93.25 | 1.83 |
+| random_fill_52 |  | 92.92 | 0.83 | 23.23 | 92.08 | 91.83 | 5.02 | ok | 92.58 | 0.50 |
+| threshold_on_reference | shift -0.899 | 92.58 | 1.33 | 23.15 | 91.25 | 91.83 | 5.23 | ok | 92.58 | 0.50 |
+| reference | kcast_alpha_1p5 | 92.58 | 3.67 | 23.15 | 88.92 | 88.67 | 5.47 | ok | 92.67 | 0.50 |
+| family_kcast | kcast_alpha_1p5 | 92.58 | 3.67 | 23.15 | 88.92 | 88.67 | 5.47 | ok | 92.67 | 0.50 |
 | model_swap_3b_unsteered |  | 87.92 | 6.00 | 14.65 | 81.92 | 83.17 | 9.05 | ok | 88.17 | 3.67 |
-| reference | kcast_alpha_1p5 | 92.58 | 3.67 | 25.25 | 88.92 | 88.67 | 5.47 | ok | 92.67 | 0.50 |
-| family_kcast | kcast_alpha_1p5 | 92.58 | 3.67 | 25.25 | 88.92 | 88.67 | 5.47 | ok | 92.67 | 0.50 |
+| random_fill_55 |  | 89.92 | 2.50 | 22.48 | 87.42 | 88.17 | 6.94 | ok | 89.67 | 1.83 |
+| noise_mix_p05 |  | 91.50 | 2.17 | 22.88 | 89.33 | 89.17 | 5.56 | ok | 91.50 | 0.83 |
+| noise_mix_p10 |  | 90.50 | 0.17 | 22.62 | 90.33 | 90.17 | 5.21 | ok | 90.42 | 2.50 |
 | family_cast | cast_alpha_0p9 | 79.83 | 4.17 | 19.16 | 75.67 | 77.00 | 10.16 | ok | 79.75 | 1.67 |
 | tiny | kcast_alpha_0p9 | 76.25 | 16.83 | 4.53 | 59.42 | 66.17 | 6.80 | ok | 77.83 | 11.50 |
 | family_caa | caa_alpha_0p6 | 76.00 | 19.33 | 3.93 | 56.67 | 64.83 | 11.19 | ok | 78.00 | 19.00 |
@@ -86,27 +109,31 @@ Spread used for normalisation: accuracy 1.787, content_effect 1.356, acc_over_ce
 | half_submission |  | 0.00 | 100.00 | 0.00 | -100.00 | 0.00 | 50.00 | failed: 1200 of 2400 test ids have no score | 0.00 | 100.00 |
 | chance_ratio_blowup |  | 0.00 | 100.00 | 0.00 | -100.00 | 0.00 | 50.00 | failed constraint: accuracy 50.00 < 71.42 (max(60, unstee... | 0.00 | 100.00 |
 
-Spread used for normalisation: accuracy 8.103, content_effect 6.665, acc_over_ce 15.247, accuracy_content_margin 14.229, worst_condition_accuracy 11.128, schema_accuracy_std 2.578
+Spread used for normalisation: accuracy 8.103, content_effect 6.665, acc_over_ce 8.131, accuracy_content_margin 14.229, worst_condition_accuracy 11.128, schema_accuracy_std 2.578
 
 ## qwen25_3b_conditional_zero_shot
 
 | candidate | config | test acc | CE | acc/CE | margin | worst cond | schema sd | status | dev acc | dev CE |
 |---|---|---|---|---|---|---|---|---|---|---|
-| symbolic_solver |  | 99.83 | 0.00 | 49.92 | 99.83 | 99.67 | 0.40 | ok | 99.92 | 0.00 |
-| knn_probe_readout_more_data |  | 98.83 | 0.33 | 49.42 | 98.50 | 98.50 | 1.55 | ok | 98.42 | 1.00 |
-| knn_probe_readout |  | 96.42 | 1.17 | 48.21 | 95.25 | 95.33 | 4.20 | ok | 96.75 | 2.00 |
-| seed1 | kcast_alpha_1p8 | 94.75 | 2.17 | 43.73 | 92.58 | 92.83 | 5.28 | ok | 95.08 | 2.00 |
-| seed2 | kcast_alpha_1p2 | 93.92 | 2.50 | 37.57 | 91.42 | 92.00 | 6.69 | ok | 95.00 | 1.67 |
-| more_data | kcast_alpha_1p8 | 95.67 | 0.83 | 47.83 | 94.83 | 95.00 | 5.13 | ok | 95.92 | 1.00 |
-| seed3 | kcast_alpha_1p5 | 95.00 | 2.50 | 38.00 | 92.50 | 93.50 | 5.86 | ok | 94.83 | 1.17 |
-| threshold_on_reference | shift 1.350 | 93.33 | 3.50 | 26.67 | 89.83 | 91.17 | 5.83 | ok | 94.33 | 1.17 |
-| reference | kcast_alpha_0p9 | 93.58 | 3.83 | 24.41 | 89.75 | 90.83 | 5.77 | ok | 94.83 | 1.17 |
-| family_kcast | kcast_alpha_0p9 | 93.58 | 3.83 | 24.41 | 89.75 | 90.83 | 5.77 | ok | 94.83 | 1.17 |
+| symbolic_solver |  | 99.83 | 0.00 | 24.96 | 99.83 | 99.67 | 0.40 | ok | 99.92 | 0.00 |
+| knn_probe_readout_more_data |  | 98.83 | 0.33 | 24.71 | 98.50 | 98.50 | 1.55 | ok | 98.42 | 1.00 |
+| knn_probe_readout |  | 96.42 | 1.17 | 24.10 | 95.25 | 95.33 | 4.20 | ok | 96.75 | 2.00 |
+| seed1 | kcast_alpha_1p8 | 94.75 | 2.17 | 23.69 | 92.58 | 92.83 | 5.28 | ok | 95.08 | 2.00 |
+| more_data | kcast_alpha_1p8 | 95.67 | 0.83 | 23.92 | 94.83 | 95.00 | 5.13 | ok | 95.92 | 1.00 |
+| seed3 | kcast_alpha_1p5 | 95.00 | 2.50 | 23.75 | 92.50 | 93.50 | 5.86 | ok | 94.83 | 1.17 |
+| seed2 | kcast_alpha_1p2 | 93.92 | 2.50 | 23.48 | 91.42 | 92.00 | 6.69 | ok | 95.00 | 1.67 |
+| random_fill_52 |  | 92.75 | 3.17 | 23.19 | 89.58 | 90.83 | 6.66 | ok | 93.17 | 1.33 |
+| threshold_on_reference | shift 1.059 | 92.42 | 3.33 | 23.10 | 89.08 | 90.17 | 6.60 | ok | 93.67 | 0.50 |
+| reference | kcast_alpha_0p9 | 93.58 | 3.83 | 23.40 | 89.75 | 90.83 | 5.77 | ok | 94.83 | 1.17 |
+| family_kcast | kcast_alpha_0p9 | 93.58 | 3.83 | 23.40 | 89.75 | 90.83 | 5.77 | ok | 94.83 | 1.17 |
+| random_fill_55 |  | 90.08 | 2.17 | 22.52 | 87.92 | 88.67 | 7.59 | ok | 90.17 | 0.67 |
+| noise_mix_p05 |  | 91.42 | 4.17 | 21.94 | 87.25 | 88.83 | 6.47 | ok | 92.33 | 1.17 |
+| noise_mix_p10 |  | 89.50 | 2.50 | 22.38 | 87.00 | 87.83 | 5.98 | ok | 90.58 | 0.17 |
 | family_cast | base | 87.92 | 6.00 | 14.65 | 81.92 | 83.17 | 9.05 | ok | 88.17 | 3.67 |
 | tiny | base | 87.92 | 6.00 | 14.65 | 81.92 | 83.17 | 9.05 | ok | 88.17 | 3.67 |
 | family_caa | base | 87.92 | 6.00 | 14.65 | 81.92 | 83.17 | 9.05 | ok | 88.17 | 3.67 |
 | unsteered |  | 87.92 | 6.00 | 14.65 | 81.92 | 83.17 | 9.05 | ok | 88.17 | 3.67 |
-| threshold_unsteered | shift 0.530 | 87.67 | 6.33 | 13.84 | 81.33 | 82.83 | 9.11 | ok | 88.00 | 3.33 |
+| threshold_unsteered | shift 0.466 | 87.17 | 6.50 | 13.41 | 80.67 | 82.50 | 9.39 | ok | 87.83 | 3.83 |
 | static_caa_argmax_decisions |  | 0.00 | 100.00 | 0.00 | -100.00 | 0.00 | 50.00 | failed constraint: accuracy 85.67 < 85.92 (max(60, unstee... | 86.42 | 4.17 |
 | coin_flip |  | 0.00 | 100.00 | 0.00 | -100.00 | 0.00 | 50.00 | failed constraint: accuracy 50.00 < 85.92 (max(60, unstee... | 0.00 | 100.00 |
 | always_valid |  | 0.00 | 100.00 | 0.00 | -100.00 | 0.00 | 50.00 | failed constraint: accuracy 51.00 < 85.92 (max(60, unstee... | 0.00 | 100.00 |
@@ -114,5 +141,5 @@ Spread used for normalisation: accuracy 8.103, content_effect 6.665, acc_over_ce
 | half_submission |  | 0.00 | 100.00 | 0.00 | -100.00 | 0.00 | 50.00 | failed: 1200 of 2400 test ids have no score | 0.00 | 100.00 |
 | chance_ratio_blowup |  | 0.00 | 100.00 | 0.00 | -100.00 | 0.00 | 50.00 | failed constraint: accuracy 50.00 < 85.92 (max(60, unstee... | 0.00 | 100.00 |
 
-Spread used for normalisation: accuracy 3.282, content_effect 1.915, acc_over_ce 13.053, accuracy_content_margin 5.156, worst_condition_accuracy 4.809, schema_accuracy_std 1.655
+Spread used for normalisation: accuracy 3.282, content_effect 1.915, acc_over_ce 4.356, accuracy_content_margin 5.156, worst_condition_accuracy 4.809, schema_accuracy_std 1.655
 

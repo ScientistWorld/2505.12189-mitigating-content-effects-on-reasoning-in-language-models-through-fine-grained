@@ -1,10 +1,11 @@
 #!/bin/bash
-# Run the paper's method for one experiment (EXPERIMENT=...) or all three.
-#   1.5B zero-shot / few-shot : static CAA, alpha in [-3, 3] step 0.3, selected on dev
-#   3B conditional            : K-CAST (k=5), alpha in [0, 3] step 0.3, selected on dev
-# Steering vectors and K-CAST memory come from 2400 balanced training rows of
-# the visible pool (seed 0). Writes outputs/<experiment>/predictions.jsonl.
-# FAMILIES=all additionally sweeps the other steering families (for analysis);
+# Run the gym's reference method for one experiment (EXPERIMENT=...) or all three:
+#   K-CAST (k=5), alpha in [0, 3] step 0.3, selected on the labelled dev split
+#   (method/selection.py), in every experiment (1.5B zero-shot, 1.5B few-shot, 3B).
+# Steering vectors and the K-CAST memory come from 2400 balanced training rows of
+# the visible pool (seed 0). Writes outputs/<experiment>/predictions.jsonl
+# (one finite "score" per dev and test row, higher = more likely valid).
+# FAMILIES=all additionally sweeps static CAA and CAST (for analysis);
 # VARIANTS=ref,seed1,... runs extra training-set variants.
 set -e
 cd /home/user

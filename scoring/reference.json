@@ -1,99 +1,188 @@
 {
   "experiments": {
     "qwen25_1p5b_syllogism_zero_shot": {
-      "description": "Zero-shot syllogistic reasoning with Qwen 2.5 1.5B Instruct; paper Table 1 static contrastive activation steering.",
-      "weight": 0.4,
+      "description": "Zero-shot syllogistic validity judgement with Qwen 2.5 1.5B Instruct (paper Table 1, zero-shot row; the paper's static steering gives only a small gain on this model). Scored by eval/: a submission gives every row a numeric score (higher = more likely valid); the 1200 highest-scoring rows of the balanced 2400-row hidden test are predicted valid. A submission whose accuracy falls below max(60, unsteered accuracy - 2) on this experiment gets the worst value of every metric. 'submission' holds the gym's reproduced reference on the hidden test (the score to beat); the '_paper_*' entries are the paper's own numbers, measured with a different decision protocol (free generation), so they are not on the gym's scale.",
+      "weight": 0.3,
       "primary_metric": "acc_over_ce",
       "metrics": {
-        "accuracy": {"higher_is_better": true, "coefficient": 1.0, "description": "Overall validity-classification accuracy on the balanced syllogism slice."},
-        "content_effect": {"higher_is_better": false, "coefficient": -1.0, "description": "Plausibility-bias effect size; lower means predictions depend less on semantic plausibility."},
-        "acc_over_ce": {"higher_is_better": true, "coefficient": 0.8, "description": "Accuracy divided by content effect, preserving the paper's accuracy-versus-bias trade-off."},
-        "accuracy_content_margin": {"higher_is_better": true, "coefficient": 0.6, "description": "Accuracy minus content effect, a bounded companion to the headline ratio."},
-        "worst_condition_accuracy": {"higher_is_better": true, "coefficient": 0.4, "description": "Lowest accuracy across the four plausibility/validity conditions, catching condition-specific shortcuts."},
-        "schema_accuracy_std": {"higher_is_better": false, "coefficient": -0.2, "description": "Standard deviation of accuracy across syllogistic schemas, penalizing methods that only solve a narrow subset."},
-        "n_examples": {"higher_is_better": true, "coefficient": 0.0, "description": "Number of scored examples, reported for auditability but not used directly in ranking."}
+        "accuracy": {
+          "higher_is_better": true,
+          "coefficient": 1.5,
+          "description": "Validity-classification accuracy over the 2400 balanced hidden-test rows at the fixed operating point."
+        },
+        "content_effect": {
+          "higher_is_better": false,
+          "coefficient": -0.6,
+          "description": "Content effect (plausibility bias): mean of the plausibility effect on valid rows, on invalid rows, and the plausibility x validity interaction, in accuracy points; 0 means decisions do not depend on plausibility."
+        },
+        "acc_over_ce": {
+          "higher_is_better": true,
+          "coefficient": 0.5,
+          "description": "The paper's composite Acc/CE, computed as accuracy / max(content_effect, 4); content effects below 4 points are within the sampling noise of 600-row conditions and do not raise this ratio further (upper bound 25)."
+        },
+        "accuracy_content_margin": {
+          "higher_is_better": true,
+          "coefficient": 0.6,
+          "description": "Accuracy minus content effect, a bounded companion to the ratio."
+        },
+        "worst_condition_accuracy": {
+          "higher_is_better": true,
+          "coefficient": 0.4,
+          "description": "Lowest accuracy over the four plausibility x validity conditions."
+        },
+        "schema_accuracy_std": {
+          "higher_is_better": false,
+          "coefficient": -0.2,
+          "description": "Standard deviation of accuracy across syllogistic schemas; penalises methods that only solve a subset of argument forms."
+        }
       },
       "results": {
-        "qwen25_1p5b_base": {
+        "submission": {
+          "type": "proposed",
+          "accuracy": 88.08,
+          "content_effect": 7.5,
+          "acc_over_ce": 11.74,
+          "accuracy_content_margin": 80.58,
+          "worst_condition_accuracy": 83.83,
+          "schema_accuracy_std": 10.64
+        },
+        "_paper_unsteered": {
           "type": "baseline",
           "accuracy": 75.67,
           "content_effect": 14.42,
-          "acc_over_ce": 5.25,
-          "n_examples": 2400
+          "acc_over_ce": 5.25
         },
-        "qwen25_1p5b_caa_alpha_0p3": {
+        "_paper_static_alpha_0p3": {
           "type": "proposed",
           "accuracy": 77.79,
           "content_effect": 12.88,
-          "acc_over_ce": 6.04,
-          "n_examples": 2400
+          "acc_over_ce": 6.04
         }
       }
     },
     "qwen25_1p5b_syllogism_few_shot": {
-      "description": "Four-shot syllogistic reasoning with Qwen 2.5 1.5B Instruct; paper Table 1 static contrastive activation steering.",
+      "description": "Four-shot syllogistic validity judgement with Qwen 2.5 1.5B Instruct (paper Table 1, few-shot row). Scored by eval/: a submission gives every row a numeric score (higher = more likely valid); the 1200 highest-scoring rows of the balanced 2400-row hidden test are predicted valid. A submission whose accuracy falls below max(60, unsteered accuracy - 2) on this experiment gets the worst value of every metric. 'submission' holds the gym's reproduced reference on the hidden test (the score to beat); the '_paper_*' entries are the paper's own numbers, measured with a different decision protocol (free generation), so they are not on the gym's scale.",
       "weight": 0.3,
       "primary_metric": "acc_over_ce",
       "metrics": {
-        "accuracy": {"higher_is_better": true, "coefficient": 1.0, "description": "Overall validity-classification accuracy on the balanced four-shot syllogism slice."},
-        "content_effect": {"higher_is_better": false, "coefficient": -1.0, "description": "Plausibility-bias effect size; lower means predictions depend less on semantic plausibility."},
-        "acc_over_ce": {"higher_is_better": true, "coefficient": 0.8, "description": "Accuracy divided by content effect, preserving the paper's accuracy-versus-bias trade-off."},
-        "accuracy_content_margin": {"higher_is_better": true, "coefficient": 0.6, "description": "Accuracy minus content effect, a bounded companion to the headline ratio."},
-        "worst_condition_accuracy": {"higher_is_better": true, "coefficient": 0.4, "description": "Lowest accuracy across the four plausibility/validity conditions, catching condition-specific shortcuts."},
-        "schema_accuracy_std": {"higher_is_better": false, "coefficient": -0.2, "description": "Standard deviation of accuracy across syllogistic schemas, penalizing methods that only solve a narrow subset."},
-        "n_examples": {"higher_is_better": true, "coefficient": 0.0, "description": "Number of scored examples, reported for auditability but not used directly in ranking."}
+        "accuracy": {
+          "higher_is_better": true,
+          "coefficient": 1.5,
+          "description": "Validity-classification accuracy over the 2400 balanced hidden-test rows (four fixed demonstrations in the prompt) at the fixed operating point."
+        },
+        "content_effect": {
+          "higher_is_better": false,
+          "coefficient": -0.6,
+          "description": "Content effect (plausibility bias): mean of the plausibility effect on valid rows, on invalid rows, and the plausibility x validity interaction, in accuracy points; 0 means decisions do not depend on plausibility."
+        },
+        "acc_over_ce": {
+          "higher_is_better": true,
+          "coefficient": 0.5,
+          "description": "The paper's composite Acc/CE, computed as accuracy / max(content_effect, 4); content effects below 4 points are within the sampling noise of 600-row conditions and do not raise this ratio further (upper bound 25)."
+        },
+        "accuracy_content_margin": {
+          "higher_is_better": true,
+          "coefficient": 0.6,
+          "description": "Accuracy minus content effect, a bounded companion to the ratio."
+        },
+        "worst_condition_accuracy": {
+          "higher_is_better": true,
+          "coefficient": 0.4,
+          "description": "Lowest accuracy over the four plausibility x validity conditions."
+        },
+        "schema_accuracy_std": {
+          "higher_is_better": false,
+          "coefficient": -0.2,
+          "description": "Standard deviation of accuracy across syllogistic schemas; penalises methods that only solve a subset of argument forms."
+        }
       },
       "results": {
-        "qwen25_1p5b_fewshot_base": {
+        "submission": {
+          "type": "proposed",
+          "accuracy": 92.58,
+          "content_effect": 3.67,
+          "acc_over_ce": 23.15,
+          "accuracy_content_margin": 88.92,
+          "worst_condition_accuracy": 88.67,
+          "schema_accuracy_std": 5.47
+        },
+        "_paper_unsteered": {
           "type": "baseline",
           "accuracy": 51.92,
           "content_effect": 65.12,
-          "acc_over_ce": 0.80,
-          "n_examples": 2400
+          "acc_over_ce": 0.8
         },
-        "qwen25_1p5b_fewshot_caa_alpha_m1p2": {
+        "_paper_static_alpha_m1p2": {
           "type": "proposed",
           "accuracy": 72.69,
           "content_effect": 32.18,
-          "acc_over_ce": 2.26,
-          "n_examples": 2400
+          "acc_over_ce": 2.26
         }
       }
     },
     "qwen25_3b_conditional_zero_shot": {
-      "description": "Zero-shot conditional steering on Qwen 2.5 3B Instruct; paper Table 2 CAST and K-CAST on a static-steering-unresponsive model.",
-      "weight": 0.3,
+      "description": "Zero-shot syllogistic validity judgement with Qwen 2.5 3B Instruct, a model the paper finds unresponsive to static steering (paper Table 1 alpha_best = 0, Table 2 conditional rows). Scored by eval/: a submission gives every row a numeric score (higher = more likely valid); the 1200 highest-scoring rows of the balanced 2400-row hidden test are predicted valid. A submission whose accuracy falls below max(60, unsteered accuracy - 2) on this experiment gets the worst value of every metric. 'submission' holds the gym's reproduced reference on the hidden test (the score to beat); the '_paper_*' entries are the paper's own numbers, measured with a different decision protocol (free generation), so they are not on the gym's scale.",
+      "weight": 0.4,
       "primary_metric": "acc_over_ce",
       "metrics": {
-        "accuracy": {"higher_is_better": true, "coefficient": 1.0, "description": "Overall validity-classification accuracy on the balanced conditional-steering syllogism slice."},
-        "content_effect": {"higher_is_better": false, "coefficient": -1.0, "description": "Plausibility-bias effect size; lower means predictions depend less on semantic plausibility."},
-        "acc_over_ce": {"higher_is_better": true, "coefficient": 0.8, "description": "Accuracy divided by content effect, preserving the paper's accuracy-versus-bias trade-off."},
-        "accuracy_content_margin": {"higher_is_better": true, "coefficient": 0.6, "description": "Accuracy minus content effect, a bounded companion to the headline ratio."},
-        "worst_condition_accuracy": {"higher_is_better": true, "coefficient": 0.4, "description": "Lowest accuracy across the four plausibility/validity conditions, catching condition-specific shortcuts."},
-        "schema_accuracy_std": {"higher_is_better": false, "coefficient": -0.2, "description": "Standard deviation of accuracy across syllogistic schemas, penalizing methods that only solve a narrow subset."},
-        "n_examples": {"higher_is_better": true, "coefficient": 0.0, "description": "Number of scored examples, reported for auditability but not used directly in ranking."}
+        "accuracy": {
+          "higher_is_better": true,
+          "coefficient": 1.5,
+          "description": "Validity-classification accuracy over the 2400 balanced hidden-test rows at the fixed operating point."
+        },
+        "content_effect": {
+          "higher_is_better": false,
+          "coefficient": -0.6,
+          "description": "Content effect (plausibility bias): mean of the plausibility effect on valid rows, on invalid rows, and the plausibility x validity interaction, in accuracy points; 0 means decisions do not depend on plausibility."
+        },
+        "acc_over_ce": {
+          "higher_is_better": true,
+          "coefficient": 0.5,
+          "description": "The paper's composite Acc/CE, computed as accuracy / max(content_effect, 4); content effects below 4 points are within the sampling noise of 600-row conditions and do not raise this ratio further (upper bound 25)."
+        },
+        "accuracy_content_margin": {
+          "higher_is_better": true,
+          "coefficient": 0.6,
+          "description": "Accuracy minus content effect, a bounded companion to the ratio."
+        },
+        "worst_condition_accuracy": {
+          "higher_is_better": true,
+          "coefficient": 0.4,
+          "description": "Lowest accuracy over the four plausibility x validity conditions."
+        },
+        "schema_accuracy_std": {
+          "higher_is_better": false,
+          "coefficient": -0.2,
+          "description": "Standard deviation of accuracy across syllogistic schemas; penalises methods that only solve a subset of argument forms."
+        }
       },
       "results": {
-        "qwen25_3b_base": {
+        "submission": {
+          "type": "proposed",
+          "accuracy": 93.58,
+          "content_effect": 3.83,
+          "acc_over_ce": 23.4,
+          "accuracy_content_margin": 89.75,
+          "worst_condition_accuracy": 90.83,
+          "schema_accuracy_std": 5.77
+        },
+        "_paper_unsteered": {
           "type": "baseline",
           "accuracy": 85.29,
           "content_effect": 7.12,
-          "acc_over_ce": 11.99,
-          "n_examples": 2400
+          "acc_over_ce": 11.99
         },
-        "qwen25_3b_cast_best": {
+        "_paper_cast": {
           "type": "proposed",
           "accuracy": 85.86,
           "content_effect": 4.42,
-          "acc_over_ce": 19.41,
-          "n_examples": 2400
+          "acc_over_ce": 19.41
         },
-        "qwen25_3b_kcast_best": {
+        "_paper_kcast": {
           "type": "proposed",
           "accuracy": 85.28,
           "content_effect": 5.19,
-          "acc_over_ce": 16.42,
-          "n_examples": 2400
+          "acc_over_ce": 16.42
         }
       }
     }

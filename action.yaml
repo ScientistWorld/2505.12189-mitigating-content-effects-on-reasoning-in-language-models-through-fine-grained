@@ -1,8 +1,6 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: submit
-gpus: 1
-test: true
+action: done
 milestone: secondary_claims
-notes: "Hardening job 2: K-CAST seed/data-size/tiny variants for the two Qwen 1.5B experiments (reference is now K-CAST everywhere, scored at an eval-fixed balanced operating point); then submission, baseline export, dev + hidden-test scoring and analysis. ~20 min."
+notes: "Hardening done. Reference = paper's K-CAST in all three experiments; eval fixes a balanced operating point over submitted scores, accuracy constraint max(60, unsteered-2), CE floor 4 in Acc/CE, accuracy-weighted coefficients, weights 0.3/0.3/0.4; 2400-row hidden test per experiment with labels only in eval/test. Unsteered -8.18 and static -7.43 on the rank proxy, more data +1.14 (beyond paired test noise, within seed noise +0.8..+1.4). Out-of-scope shortcuts (symbolic solver, probe readout, model swap, public labels) remain and are excluded by rule; see HARDENING.md."

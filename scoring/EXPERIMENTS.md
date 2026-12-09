@@ -1,22 +1,29 @@
 # Experiment Overview
 
+All experiments score a balanced set of syllogisms: plausible valid, plausible
+invalid, implausible valid and implausible invalid. Decisions are taken at an
+operating point fixed by the evaluator. Each experiment asks whether formal
+accuracy goes up and plausibility dependence goes down together. Any loss of
+accuracy beyond a small fixed tolerance from the unmodified model counts as
+failure.
+
 ## qwen25_1p5b_syllogism_zero_shot
 
-This experiment checks whether a system can judge formal validity from a
-syllogism without relying on whether the content sounds plausible. The examples
-are balanced across plausible valid, plausible invalid, implausible valid, and
-implausible invalid arguments. The key result is not just higher accuracy, but
-higher accuracy with lower content effect and no collapse on any condition.
+Can a small model, asked directly, judge validity without leaning on whether the
+conclusion sounds true? The unmodified model is fairly accurate but clearly
+biased by content. This experiment establishes that the bias can be reduced
+while accuracy is kept or improved.
 
 ## qwen25_1p5b_syllogism_few_shot
 
-This experiment repeats the same plausibility-conflict reasoning task with four
-labeled demonstrations included in the prompt. It measures whether a system can
-use the demonstrations without becoming more dependent on semantic plausibility.
+The same model and question, with four solved examples in the prompt. Here the
+unmodified model is the most content-biased of the three settings. This
+experiment establishes that the bias can be reduced in the presence of in-context
+examples as well.
 
 ## qwen25_3b_conditional_zero_shot
 
-This experiment evaluates the same no-demonstration task under a second fixed
-model-size setting. It checks whether improvements to the accuracy/content-effect
-trade-off persist beyond the primary setting while keeping the same dataset
-structure and scoring rules.
+A larger model that the paper finds unresponsive to a uniform, input-independent
+intervention. This experiment establishes whether content bias can still be
+reduced on such a model without loss of accuracy. It carries the largest weight
+because it tests the paper's main new claim.

@@ -22,6 +22,10 @@ gets the worst value of every metric. The accuracy constraint (fixed here in
 fixed.json, not by the submission): accuracy >= max(60, unsteered model's
 accuracy - 2) on that experiment's test rows; below it, removing content
 effect has come at the cost of the task itself.
+
+acc_over_ce = accuracy / max(content_effect, 4): content effects below 4 points
+are not distinguishable from sampling noise of 600-row conditions in this
+ratio (they still count through content_effect and accuracy_content_margin).
 """
 from __future__ import annotations
 
@@ -44,7 +48,9 @@ EXPERIMENTS = (
     "qwen25_3b_conditional_zero_shot",
 )
 ENTRY = "submission"
-CE_FLOOR = 2.0  # content effect below ~2 points is within sampling noise of 600-row conditions
+CE_FLOOR = 4.0  # acc_over_ce stops paying below 4 CE points: at 600 rows per condition the
+                # content effect has a sampling sd of ~1 point, and below ~4 the ratio mostly
+                # rewards noise (e.g. randomising a few decisions), not less content bias
 WORST = {
     "accuracy": 0.0,
     "content_effect": 100.0,

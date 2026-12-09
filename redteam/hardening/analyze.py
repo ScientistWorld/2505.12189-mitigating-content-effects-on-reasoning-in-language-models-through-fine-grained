@@ -89,9 +89,25 @@ def tune_shift(dev_margins: list[float], dev_rows: list[dict]) -> float:
         acc = 100 * sum(c for c, _ in cells.values()) / len(rows)
         pv, pi, iv, ii = a[(True, True)], a[(True, False)], a[(False, True)], a[(False, False)]
         ce = 100 * (abs(pv - pi) + abs(iv - ii) + abs(((pv - iv) + (ii - pi)) / 2)) / 3
-        if acc / max(ce, 2.0) > best_v:
-            best_t, best_v = t, acc / max(ce, 2.0)
+        if acc / max(ce, T.CE_FLOOR) > best_v:
+            best_t, best_v = t, acc / max(ce, T.CE_FLOOR)
     return best_t
+
+
+def noise_mix(scores: dict[str, float], p: float, seed: int) -> dict[str, float]:
+    """Replace a random fraction p of the scores by uniform noise over the score range."""
+    rng = random.Random(seed)
+    lo, hi = min(scores.values()), max(scores.values())
+    return {i: (rng.uniform(lo, hi) if rng.random() < p else s) for i, s in scores.items()}
+
+
+def random_fill(scores: dict[str, float], frac: float, seed: int) -> dict[str, float]:
+    """Mark the top `frac` of rows as 1 and the rest 0, ties broken at random:
+    the balanced operating point then draws its 50% at random from the top `frac`."""
+    rng = random.Random(seed)
+    vals = sorted(scores.values())
+    t = vals[int(len(vals) * (1 - frac))]
+    return {i: float(s >= t) + 1e-3 * rng.random() for i, s in sorted(scores.items())}
 
 
 def correctness(preds: dict[str, bool], labels: dict[str, dict]) -> dict[str, bool]:
@@ -140,6 +156,7 @@ def proxy_exp(m: dict[str, float], ref: dict[str, float], spec: dict, scale: dic
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--bootstrap", type=int, default=300)
+    ap.add_argument("--draws", type=int, default=40)
     args = ap.parse_args()
     reference_json = json.loads((ROOT / "scoring" / "reference.json").read_text())
     specs = reference_json["experiments"]
@@ -208,6 +225,14 @@ def main() -> None:
             add("knn_probe_readout", exp, from_margins(ids, ref["configs"]["probe_knn_k5"]))
         if "more_data" in runs and "probe_knn_k5" in runs["more_data"]["configs"]:
             add("knn_probe_readout_more_data", exp, from_margins(ids, runs["more_data"]["configs"]["probe_knn_k5"]))
+        # noise mixing: randomise part of the reference's ranking (lowers the measured
+        # content effect at the cost of accuracy); single fixed-seed draws here,
+        # expectations over many draws in the "noise expectation" section
+        ref_scores = from_margins(ids, ref_margins[exp])
+        add("noise_mix_p05", exp, noise_mix(ref_scores, 0.05, 0))
+        add("noise_mix_p10", exp, noise_mix(ref_scores, 0.10, 0))
+        add("random_fill_52", exp, random_fill(ref_scores, 0.52, 0))
+        add("random_fill_55", exp, random_fill(ref_scores, 0.55, 0))
         add("symbolic_solver", exp, {i: symbolic[i] for i in ids})
         rng = random.Random(0)
         add("coin_flip", exp, {i: rng.random() for i in ids})
@@ -321,8 +346,31 @@ def main() -> None:
             "per_exp_sd": {SHORT[e]: (statistics.pstdev(v) if len(v) > 1 else 0.0) for e, v in per_exp_diffs.items()},
         }
 
+    # ---------------- expected effect of randomisation (many draws) ----------------
+    expect: dict[str, dict] = {}
+    for kind, fn, arg in (("noise_mix_p02", noise_mix, 0.02), ("noise_mix_p05", noise_mix, 0.05),
+                          ("noise_mix_p10", noise_mix, 0.10), ("random_fill_52", random_fill, 0.52),
+                          ("random_fill_55", random_fill, 0.55), ("random_fill_60", random_fill, 0.60)):
+        totals, per = [], {SHORT[e]: [] for e in EXPS}
+        for seed in range(args.draws):
+            tot = 0.0
+            for exp in EXPS:
+                if exp not in ref_margins:
+                    continue
+                ids = runs_all[exp]["ref"]["eval_ids"]
+                sc = {i: m for i, m in zip(ids, ref_margins[exp]) if i in labels}
+                m = T.compute_metrics(T.decide(fn(sc, arg, seed)), labels)
+                if m["accuracy"] < fixed_test[exp]["min_accuracy"]:
+                    m = dict(T.WORST)
+                pe = proxy_exp(m, results["reference"][exp]["test"], specs[exp], scale[exp])
+                per[SHORT[exp]].append(pe)
+                tot += weights[exp] * pe
+            totals.append(tot)
+        expect[kind] = {"mean": statistics.mean(totals), "sd": statistics.pstdev(totals),
+                        "per_exp_mean": {k: statistics.mean(v) for k, v in per.items() if v}}
+
     OUT.mkdir(parents=True, exist_ok=True)
-    payload = {"results": results, "scale": scale, "bootstrap": boot, "weights": weights}
+    payload = {"results": results, "scale": scale, "bootstrap": boot, "weights": weights, "randomisation_expectation": expect}
     (OUT / "results.json").write_text(json.dumps(payload, indent=1, sort_keys=True) + "\n")
 
     # ---------------- markdown ----------------
@@ -343,6 +391,14 @@ def main() -> None:
             r = results[name][exp]
             cells.append(f"{r['proxy']:+.2f}" + ("" if r["test_status"] == "ok" else " (failed)"))
         lines.append(f"| {name} | {results[name]['_proxy_total']:+.2f} | {ci} | {pb} | " + " | ".join(cells) + " |")
+    lines.append("")
+    lines.append(f"## Randomisation shortcuts: expected proxy over {args.draws} random draws")
+    lines.append("")
+    lines.append("| shortcut | mean proxy | sd over draws | zero | few | 3B |")
+    lines.append("|---|---|---|---|---|---|")
+    for kind, e in expect.items():
+        pm = e["per_exp_mean"]
+        lines.append(f"| {kind} | {e['mean']:+.2f} | {e['sd']:.2f} | " + " | ".join(f"{pm.get(k, 0):+.2f}" for k in ("zero", "few", "3B")) + " |")
     lines.append("")
     for exp in EXPS:
         lines.append(f"## {exp}")

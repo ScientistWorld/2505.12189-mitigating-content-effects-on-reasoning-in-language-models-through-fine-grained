@@ -143,3 +143,17 @@ method. `python validate.py --compare` passes after this update.
 - Reference: the paper reports static CAA for Qwen 2.5 1.5B. K-CAST is included
   in this gym as an additional conditional-steering target using the paper's
   K-CAST algorithm.
+
+## Hardening (2026-12-09)
+
+See HARDENING.md for the full record. In short:
+- The reference is now K-CAST in all three experiments.
+- The evaluator fixes the operating point: the top half by score is valid. It
+  also fixes the accuracy constraint, max(60, unsteered − 2).
+- The hidden test has 2400 rows per experiment, with labels only in `eval/test/`.
+- Acc/CE uses a content-effect floor of 4. Accuracy carries the largest ranking
+  coefficient. Weights are 0.3 / 0.3 / 0.4.
+- Hidden test, reference: 88.08 / 7.50 (zero), 92.58 / 3.67 (few), 93.58 / 3.83
+  (3B), as Acc / CE.
+- Unsteered scores −8.18 on the rank proxy. Seed reruns of the reference score
+  +0.8 to +1.4. Four times more training data scores +1.14.
