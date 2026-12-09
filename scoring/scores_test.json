@@ -3,36 +3,36 @@
     "qwen25_1p5b_syllogism_few_shot": {
       "results": {
         "submission": {
-          "acc_over_ce": 0.0,
-          "accuracy": 0.0,
-          "accuracy_content_margin": -100.0,
-          "content_effect": 100.0,
-          "schema_accuracy_std": 50.0,
-          "worst_condition_accuracy": 0.0
+          "acc_over_ce": 25.25,
+          "accuracy": 92.583333,
+          "accuracy_content_margin": 88.916667,
+          "content_effect": 3.666667,
+          "schema_accuracy_std": 5.466622,
+          "worst_condition_accuracy": 88.666667
         }
       }
     },
     "qwen25_1p5b_syllogism_zero_shot": {
       "results": {
         "submission": {
-          "acc_over_ce": 9.406542,
-          "accuracy": 83.875,
-          "accuracy_content_margin": 74.958333,
-          "content_effect": 8.916667,
-          "schema_accuracy_std": 11.036369,
-          "worst_condition_accuracy": 75.333333
+          "acc_over_ce": 11.744444,
+          "accuracy": 88.083333,
+          "accuracy_content_margin": 80.583333,
+          "content_effect": 7.5,
+          "schema_accuracy_std": 10.635505,
+          "worst_condition_accuracy": 83.833333
         }
       }
     },
     "qwen25_3b_conditional_zero_shot": {
       "results": {
         "submission": {
-          "acc_over_ce": 43.846154,
-          "accuracy": 95.0,
-          "accuracy_content_margin": 92.833333,
-          "content_effect": 2.166667,
-          "schema_accuracy_std": 5.192467,
-          "worst_condition_accuracy": 93.333333
+          "acc_over_ce": 24.413043,
+          "accuracy": 93.583333,
+          "accuracy_content_margin": 89.75,
+          "content_effect": 3.833333,
+          "schema_accuracy_std": 5.769677,
+          "worst_condition_accuracy": 90.833333
         }
       }
     }
@@ -40,34 +40,34 @@
   "metadata": {
     "ce_floor_for_acc_over_ce": 2.0,
     "constraint": {
-      "qwen25_1p5b_syllogism_few_shot": 60.0,
-      "qwen25_1p5b_syllogism_zero_shot": 77.833333,
-      "qwen25_3b_conditional_zero_shot": 87.041667
+      "qwen25_1p5b_syllogism_few_shot": 71.416667,
+      "qwen25_1p5b_syllogism_zero_shot": 81.333333,
+      "qwen25_3b_conditional_zero_shot": 85.916667
     },
     "fixed_unsteered_baseline": {
       "qwen25_1p5b_syllogism_few_shot": {
-        "acc_over_ce": 0.832454,
-        "accuracy": 52.583333,
-        "accuracy_content_margin": -10.583333,
-        "content_effect": 63.166667,
-        "schema_accuracy_std": 5.062933,
-        "worst_condition_accuracy": 0.333333
+        "acc_over_ce": 3.192029,
+        "accuracy": 73.416667,
+        "accuracy_content_margin": 50.416667,
+        "content_effect": 23.0,
+        "schema_accuracy_std": 10.699574,
+        "worst_condition_accuracy": 60.333333
       },
       "qwen25_1p5b_syllogism_zero_shot": {
-        "acc_over_ce": 3.487864,
-        "accuracy": 79.833333,
-        "accuracy_content_margin": 56.944444,
-        "content_effect": 22.888889,
-        "schema_accuracy_std": 8.550444,
-        "worst_condition_accuracy": 57.166667
+        "acc_over_ce": 7.692308,
+        "accuracy": 83.333333,
+        "accuracy_content_margin": 72.5,
+        "content_effect": 10.833333,
+        "schema_accuracy_std": 12.36528,
+        "worst_condition_accuracy": 77.833333
       },
       "qwen25_3b_conditional_zero_shot": {
-        "acc_over_ce": 10.720736,
-        "accuracy": 89.041667,
-        "accuracy_content_margin": 80.736111,
-        "content_effect": 8.305556,
-        "schema_accuracy_std": 9.619867,
-        "worst_condition_accuracy": 81.833333
+        "acc_over_ce": 14.652778,
+        "accuracy": 87.916667,
+        "accuracy_content_margin": 81.916667,
+        "content_effect": 6.0,
+        "schema_accuracy_std": 9.047155,
+        "worst_condition_accuracy": 83.166667
       }
     },
     "ignored_output_dirs": [
@@ -76,7 +76,7 @@
     ],
     "slice": "test",
     "status": {
-      "qwen25_1p5b_syllogism_few_shot": "failed constraint: accuracy 56.83 < 60.00 (max(60, unsteered - 2))",
+      "qwen25_1p5b_syllogism_few_shot": "ok",
       "qwen25_1p5b_syllogism_zero_shot": "ok",
       "qwen25_3b_conditional_zero_shot": "ok"
     }

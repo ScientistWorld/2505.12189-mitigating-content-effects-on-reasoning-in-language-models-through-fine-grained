@@ -3,36 +3,36 @@
     "qwen25_1p5b_syllogism_few_shot": {
       "results": {
         "submission": {
-          "acc_over_ce": 0.0,
-          "accuracy": 0.0,
-          "accuracy_content_margin": -100.0,
-          "content_effect": 100.0,
-          "schema_accuracy_std": 50.0,
-          "worst_condition_accuracy": 0.0
+          "acc_over_ce": 46.333333,
+          "accuracy": 92.666667,
+          "accuracy_content_margin": 92.166667,
+          "content_effect": 0.5,
+          "schema_accuracy_std": 6.195034,
+          "worst_condition_accuracy": 91.166667
         }
       }
     },
     "qwen25_1p5b_syllogism_zero_shot": {
       "results": {
         "submission": {
-          "acc_over_ce": 11.166667,
-          "accuracy": 83.75,
-          "accuracy_content_margin": 76.25,
-          "content_effect": 7.5,
-          "schema_accuracy_std": 13.052557,
-          "worst_condition_accuracy": 77.333333
+          "acc_over_ce": 17.048387,
+          "accuracy": 88.083333,
+          "accuracy_content_margin": 82.916667,
+          "content_effect": 5.166667,
+          "schema_accuracy_std": 11.697883,
+          "worst_condition_accuracy": 85.166667
         }
       }
     },
     "qwen25_3b_conditional_zero_shot": {
       "results": {
         "submission": {
-          "acc_over_ce": 40.607143,
-          "accuracy": 94.75,
-          "accuracy_content_margin": 92.416667,
-          "content_effect": 2.333333,
-          "schema_accuracy_std": 5.596092,
-          "worst_condition_accuracy": 93.5
+          "acc_over_ce": 47.416667,
+          "accuracy": 94.833333,
+          "accuracy_content_margin": 93.666667,
+          "content_effect": 1.166667,
+          "schema_accuracy_std": 5.315614,
+          "worst_condition_accuracy": 93.833333
         }
       }
     }
@@ -40,39 +40,39 @@
   "metadata": {
     "ce_floor_for_acc_over_ce": 2.0,
     "constraint": {
-      "qwen25_1p5b_syllogism_few_shot": 60.0,
-      "qwen25_1p5b_syllogism_zero_shot": 78.958333,
-      "qwen25_3b_conditional_zero_shot": 88.083333
+      "qwen25_1p5b_syllogism_few_shot": 72.75,
+      "qwen25_1p5b_syllogism_zero_shot": 81.25,
+      "qwen25_3b_conditional_zero_shot": 86.166667
     },
     "fixed_unsteered_baseline": {
       "qwen25_1p5b_syllogism_few_shot": {
-        "acc_over_ce": 0.844039,
-        "accuracy": 53.291667,
-        "accuracy_content_margin": -9.847222,
-        "content_effect": 63.138889,
-        "schema_accuracy_std": 5.778619,
-        "worst_condition_accuracy": 0.5
+        "acc_over_ce": 3.37218,
+        "accuracy": 74.75,
+        "accuracy_content_margin": 52.583333,
+        "content_effect": 22.166667,
+        "schema_accuracy_std": 10.817093,
+        "worst_condition_accuracy": 62.833333
       },
       "qwen25_1p5b_syllogism_zero_shot": {
-        "acc_over_ce": 4.076224,
-        "accuracy": 80.958333,
-        "accuracy_content_margin": 61.097222,
-        "content_effect": 19.861111,
-        "schema_accuracy_std": 8.759756,
-        "worst_condition_accuracy": 61.5
+        "acc_over_ce": 10.858696,
+        "accuracy": 83.25,
+        "accuracy_content_margin": 75.583333,
+        "content_effect": 7.666667,
+        "schema_accuracy_std": 14.259027,
+        "worst_condition_accuracy": 79.166667
       },
       "qwen25_3b_conditional_zero_shot": {
-        "acc_over_ce": 11.339161,
-        "accuracy": 90.083333,
-        "accuracy_content_margin": 82.138889,
-        "content_effect": 7.944444,
-        "schema_accuracy_std": 9.402478,
-        "worst_condition_accuracy": 83.333333
+        "acc_over_ce": 24.045455,
+        "accuracy": 88.166667,
+        "accuracy_content_margin": 84.5,
+        "content_effect": 3.666667,
+        "schema_accuracy_std": 9.063254,
+        "worst_condition_accuracy": 85.166667
       }
     },
     "slice": "dev",
     "status": {
-      "qwen25_1p5b_syllogism_few_shot": "failed constraint: accuracy 58.33 < 60.00",
+      "qwen25_1p5b_syllogism_few_shot": "ok",
       "qwen25_1p5b_syllogism_zero_shot": "ok",
       "qwen25_3b_conditional_zero_shot": "ok"
     }
