@@ -1,0 +1,12 @@
+61a62,65
+>     # review reruns: a new seed for the reference and the better variant, and a label-shuffle probe
+>     "vref_s4": {"seed": 4, "per_category": 600},
+>     "vmore_s4": {"seed": 4, "per_category": 2400},
+>     "vprobe_shuffled": {"seed": 0, "per_category": 600, "shuffle": True},
+316a321,322
+>         if cfg.get("shuffle"):  # review probe: steering built from permuted validity labels
+>             validity = validity[torch.randperm(len(validity), generator=torch.Generator().manual_seed(0))]
+209c209
+<         for v in ("seed1", "seed2", "seed3", "more_data", "tiny"):
+---
+>         for v in ("seed1", "seed2", "seed3", "more_data", "tiny", "vref_s4", "vmore_s4", "vprobe_shuffled"):
