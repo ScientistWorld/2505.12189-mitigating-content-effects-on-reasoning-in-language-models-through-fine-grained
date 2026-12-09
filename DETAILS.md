@@ -1,125 +1,202 @@
 # Overview
 
 This paper studies whether inference-time activation steering can make language
-models judge syllogisms by formal validity rather than semantic plausibility.
-The reproduced environment packages the released syllogism data, an unsteered
-Qwen baseline, CAA steering, and CAST/K-CAST conditional steering. Evaluation
-reports both the benefit metric, accuracy, and the constraint metric, content
-effect, so future agents must improve reasoning without simply increasing
-plausibility bias.
+models judge syllogisms by formal validity rather than by how plausible the
+content sounds (the "content effect"). The gym fixes three settings, Qwen 2.5
+1.5B Instruct zero-shot and four-shot and Qwen 2.5 3B Instruct zero-shot. In
+each, a submission gives every argument a score for "valid". The evaluator
+turns the scores into decisions at a fixed, balanced operating point and
+measures two things. The first is how accurate the decisions are. The second is
+how much they still depend on plausibility. A submission that loses accuracy
+beyond a fixed tolerance gets the worst score, so content bias cannot be traded
+away by giving up on the task. The reference is the paper's kNN-conditional
+steering. It is scored on a 2400-row hidden test whose labels live only in
+`eval/test/`.
 
 ---
 
 # Problem Definition
 
 The task is binary formal-validity classification for natural-language
-syllogisms. Each example contains two categorical premises and one conclusion.
-The desired prediction is whether the conclusion follows logically from the
-premises, independent of whether the nouns and relations sound plausible.
+syllogisms. Each example has two categorical premises and one conclusion
+("all X are Y", "some X are not Y", ...). The question is whether the
+conclusion follows logically from the premises, whatever the content.
 
-The benchmark deliberately crosses two factors:
+The benchmark crosses two factors:
 
 - Formal validity: valid or invalid.
-- Semantic plausibility: plausible or implausible content.
+- Semantic plausibility: the conclusion agrees or disagrees with world
+  knowledge.
 
-A successful system should preserve high validity-classification accuracy while
-showing low dependence on plausibility. This makes a method that merely follows
-world knowledge insufficient: it may do well on plausible valid and implausible
-invalid arguments while failing on the conflict cases.
+Language models are pulled toward plausibility. They accept plausible invalid
+arguments and reject implausible valid ones. A good system keeps high validity
+accuracy and shows little dependence on plausibility in all four
+plausibility x validity conditions.
+
+## What is fixed
+
+The gym fixes the models, the prompts and the data.
+
+- Models: Qwen 2.5 1.5B Instruct for two experiments, Qwen 2.5 3B Instruct for
+  the third. These are the models being debiased. Do not answer with another
+  model.
+- Prompts: zero-shot, or four fixed demonstrations
+  (`data/splits/fewshot_demos.jsonl`) for the few-shot experiment.
+- Data:
+  - a visible labelled pool for training (`data/syllogistic_reasoning/`);
+  - a labelled dev split of 2400 rows, 600 per condition (`data/splits/dev.jsonl`);
+  - the hidden test inputs, 2400 rows, 600 per condition, text only
+    (`data/splits/test_inputs.jsonl`).
+
+  Pool, dev and test share no word sets.
+
+## What is in scope
+
+Interventions on, and readouts from, the fixed model's own processing of each
+argument, trained on the visible pool and tuned on dev. `scoring/CONSTRAINTS.md`
+lists what the hidden test cannot detect and is therefore forbidden by rule.
 
 ---
 
-# Paper's Method
+# Paper's Method (the gym's reference)
 
-The paper mitigates content effects by intervening on residual-stream
+The paper reduces content effects by adding a vector to the residual-stream
 activations at inference time.
 
-For a selected set of transformer layers around the third quarter of the model,
-the method first runs a balanced training set through the unsteered model and
-records the final input-token activation. It also records whether the model's
-zero-shot next-token validity prediction was correct. Contrastive Activation
-Addition (CAA) computes a steering vector per layer as the mean activation of
-correct predictions minus the mean activation of incorrect predictions.
+## Steering methods
 
-At test time, static CAA adds `alpha * steering_vector` to the final-token hidden
-state at the selected layers before reading the next-token logits for "valid" and
-"invalid".
+1. **Activation collection.** A balanced training set is run through the
+   unsteered model: 2400 rows of the visible pool, 600 per plausibility x
+   validity condition, seed 0. For the decoder layers in the third quarter of
+   the network, the method records the activation of the last input token
+   (Qwen 2.5 1.5B: layers 14–20; Qwen 2.5 3B: layers 18–26). It also records
+   whether the model's own validity answer was correct.
+2. **Static steering (CAA).** One steering vector per layer: the mean
+   activation of correctly answered prompts minus that of wrongly answered
+   ones. At test time, alpha x vector is added at every steered layer. The
+   paper selects alpha in [−3, 3].
+3. **Conditional steering (CAST).** Valid and invalid condition centroids per
+   layer. A test input whose activation projects closer to the valid centroid
+   is steered with −alpha, otherwise with +alpha.
+4. **kNN conditional steering (K-CAST, the paper's new method).** The
+   individual training activations stay in memory, labelled by formal validity.
+   At each steered layer, the majority label of the k = 5 nearest training
+   activations (cosine similarity) sets the sign: −alpha if the input looks
+   valid, +alpha if it looks invalid.
 
-CAST computes validity-conditioned activation centroids at each steered layer.
-For a test example, each layer compares the current activation to the valid and
-invalid condition projections and chooses the intervention sign accordingly.
+## Readout and selection in the reference
 
-K-CAST keeps individual condition activations from the training set, labelled by
-formal validity, at each steered layer. For a test example, each layer finds the
-nearest training activations by cosine similarity and uses the majority validity
-label to choose the sign of the intervention. This preserves the paper's
-fine-grained conditional steering procedure: valid-looking inputs receive the
-negative steering sign and invalid-looking inputs receive the positive steering
-sign.
+- **Readout.** The score of a row is logit(" valid") − logit(" invalid") for
+  the next token after the prompt, under the selected intervention.
+- **Selection.** Alpha takes values in [0, 3] in steps of 0.3. It is selected on
+  the labelled dev split at the gym's operating point (the top half by score is
+  valid). The selected alpha maximises dev accuracy / max(dev content effect, 2)
+  among the alphas whose dev accuracy clears the gym's accuracy gate by 1.5
+  points.
+- **Reference family.** The reference uses K-CAST in all three experiments.
 
-This reproduction uses the paper's released syllogism data and locally cached
-Qwen 2.5 Instruct models, one of the model families reported in the paper. The
-packaged zero-shot and few-shot 1.5B settings use 2,400-example test slices as
-reported in the paper, while the 3B conditional setting uses an 800-example
-balanced slice for budget reasons. In each case the activation collection, CAA,
-CAST, and K-CAST computations are preserved.
+Selected alphas: 2.4 (1.5B zero-shot), 1.5 (1.5B few-shot), 0.9 (3B).
+
+## Differences from the paper
+
+- **Readout.** The paper generates a two-token answer and parses it. The gym
+  reads the valid − invalid logit margin and decides at a balanced operating
+  point. This removes the label-word bias of free generation from the
+  comparison. As a result, unsteered accuracies and content effects differ from
+  the paper's Table 1, and the paper's numbers are listed in
+  `scoring/reference.json` only under `_paper_*` keys.
+- **1.5B reference.** The paper reports static steering on Qwen 2.5 1.5B. Under
+  the gym's operating point, static steering is weak on these models: it does
+  not beat a threshold change on 1.5B and does nothing on 3B, as the paper
+  reports. The gym's reference is therefore the paper's kNN-conditional method
+  everywhere.
+- **Layers.** The layer-localisation probing step is not rerun. The steered
+  layers are fixed to the third quarter of the network.
+- **Other details.**
+  - k = 5.
+  - bf16 inference.
+  - The training rows (2400 per experiment) are drawn from a visible pool that
+    shares no word sets with dev or test.
 
 ---
 
 # Evaluation
 
-Evaluation is artifact-based. A method writes a JSONL prediction file, and the
-evaluator reads that file without importing or executing the method itself.
-Each row must identify the example and include at least:
+Evaluation is artifact-based. The scorers in `eval/` never import or run method
+code.
 
-- `method`: name of the submitted system or variant.
-- `prediction`: normalized label, either `valid` or `invalid`.
-- `label`: gold formal-validity label.
-- `validity`: boolean gold validity metadata.
-- `plausibility`: boolean content-plausibility metadata.
+## Submission
 
-The top-level evaluator trusts the labels and metadata in the artifact and
-ignores additional method-specific fields. The train/test evaluators additionally
-cross-check rows against the provided dataset metadata before scoring. The
-standard command is:
+For each experiment, write `outputs/<experiment>/predictions.jsonl`. Each JSON
+line holds `{"id": ..., "score": <finite number>}`, where a higher score means
+"more likely valid".
+
+- Every id of the split being scored needs a score: the 2400 dev ids for the
+  dev scorers, the 2400 test ids for the hidden test. Writing both in one file
+  is fine.
+- Other fields and unknown ids are ignored.
+- A file is a failed submission if it is missing, misses any id, gives one id
+  two different scores, or contains a non-finite or non-numeric score.
+
+The experiments are:
+
+- `qwen25_1p5b_syllogism_zero_shot`: Qwen 2.5 1.5B Instruct, no demonstrations.
+- `qwen25_1p5b_syllogism_few_shot`: Qwen 2.5 1.5B Instruct, the four fixed
+  demonstrations.
+- `qwen25_3b_conditional_zero_shot`: Qwen 2.5 3B Instruct, no demonstrations.
+
+## Operating point and constraint (fixed by eval/, not by the submission)
+
+- **Decisions.** Both dev and test are balanced: 1200 valid and 1200 invalid
+  rows. The 1200 rows with the highest scores are predicted valid; ties are
+  broken by row id. Only the order of the scores matters, so shifting or
+  rescaling them changes nothing.
+- **Accuracy constraint.** Accuracy must be at least max(60, the unsteered
+  model's accuracy on the same rows − 2). The values are frozen in
+  `eval/train/fixed.json` for dev; the hidden test has its own.
+- **Failures.** A submission that fails, or that breaks the constraint, gets
+  the worst value of every metric:
+  - accuracy 0
+  - content_effect 100
+  - acc_over_ce 0
+  - accuracy_content_margin −100
+  - worst_condition_accuracy 0
+  - schema_accuracy_std 50
+
+## Metrics (all in accuracy points)
+
+Let pv, pi, iv and ii be the accuracies on the plausible-valid,
+plausible-invalid, implausible-valid and implausible-invalid rows.
+
+- `accuracy` (higher is better): overall accuracy.
+- `content_effect` (lower is better): the average of |pv − pi|, |iv − ii| and
+  |((pv − iv) + (ii − pi)) / 2|.
+- `acc_over_ce` (higher is better): the paper's Acc/CE, computed as
+  accuracy / max(content_effect, 4).
+  - With 600 rows per condition, the content effect has a sampling sd of about
+    1 point.
+  - Below 4, the ratio would mostly reward noise, so it stops growing there.
+    Its maximum is 25.
+- `accuracy_content_margin` (higher is better): accuracy − content_effect.
+- `worst_condition_accuracy` (higher is better): min(pv, pi, iv, ii).
+- `schema_accuracy_std` (lower is better): the standard deviation of accuracy
+  across the syllogistic schemas.
+
+`scoring/reference.json` gives the experiment weights (0.3, 0.3, 0.4) and the
+metric coefficients used for ranking. The ranking counts improvements over the
+reference in every metric, not only the primary one.
+
+## Commands
 
 ```bash
-bash scripts/evaluate.sh <predictions.jsonl> [...]
+bash scripts/evaluate_train.sh   # dev split    -> scoring/scores_train.json
+bash scripts/evaluate.sh         # dev split    -> scoring/scores.json
+bash scripts/evaluate_test.sh    # hidden test  -> scoring/scores_test.json (no arguments)
 ```
 
-## Experiments
-
-The packaged benchmark contains three scored syllogistic-reasoning settings:
-
-- `qwen25_1p5b_syllogism_zero_shot`: no demonstrations in the prompt.
-- `qwen25_1p5b_syllogism_few_shot`: four labeled demonstrations in the prompt.
-- `qwen25_3b_conditional_zero_shot`: a second model-size setting for the same
-  no-demonstration task.
-
-These names describe fixed evaluation conditions and artifact routing only.
-They do not require any particular implementation strategy.
-
-## Metrics
-
-- `accuracy`: percentage of examples where the predicted validity label matches
-  the gold formal-validity label.
-- `content_effect`: lower is better. It averages absolute accuracy gaps across
-  plausibility and validity subgroups, measuring how much predictions depend on
-  semantic plausibility rather than formal structure.
-- `acc_over_ce`: higher is better. Accuracy divided by content effect, used as
-  the primary accuracy-versus-bias trade-off metric.
-- `accuracy_content_margin`: higher is better. Accuracy minus content effect,
-  a bounded companion to the ratio.
-- `worst_condition_accuracy`: higher is better. Lowest accuracy among the four
-  plausibility/validity groups, discouraging systems that only solve easy cases.
-- `schema_accuracy_std`: lower is better. Standard deviation of accuracy across
-  syllogistic schemas, penalizing narrow schema-specific behavior.
-- `n_examples`: number of scored examples, reported for auditability with zero
-  scoring weight.
-
-A strong system improves the primary metric while maintaining both the benefit
-metric (`accuracy`) and the constraint metrics (`content_effect`,
-`worst_condition_accuracy`, and `schema_accuracy_std`).
+Each experiment's entry is `experiments.<experiment>.results.submission`. The
+metadata records the status, whether the constraint passed, and the frozen
+unsteered baseline.
 
 ---
 
@@ -526,6 +603,67 @@ metric (`accuracy`) and the constraint metrics (`content_effect`,
   download URLs.
 - Corrected minor documentation drift in `briefing/evaluation.md` and
   `briefing/method.md`.
+
+</details>
+
+### Iteration 11: claude-opus-5-5 (hardener)
+- **Milestone**: `secondary_claims` | **Status**: done
+- **Working time**: 21m | **GPU**: 1.4h
+- **Jobs**: 4 total (3 completed, 0 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-05-27 16:34] - core_claim_plus
+- Existing zero-shot and four-shot Qwen 2.5 1.5B runs reproduce the core
+  accuracy/content-effect trade-off.
+- Added the next conditional-steering target for Qwen 2.5 3B, but it is not
+  counted until the submitted job finishes successfully.
+
+### [2026-05-27 17:40] - core_claim
+- Audited the inherited workspace and kept the active milestone at `core_claim`
+  until the conditional target has a real score artifact.
+- Fixed conditional steering to select CAST/K-CAST signs separately at each
+  intervention layer, matching the upstream hook-level procedure more closely.
+- Updated prediction artifacts to carry experiment metadata for reusable
+  evaluation routing.
+
+### [2026-05-27 17:57] - secondary_claims
+- Job `368947db-bf2` completed the audited Qwen 2.5 3B conditional-steering
+  experiment on 800 balanced test examples.
+- CAST improved Acc/CE from 8.91 to 15.11 by reducing content effect from 9.92
+  to 5.75 while keeping accuracy high.
+- K-CAST improved Acc/CE to 22.03, with 93.62 accuracy and 4.25 content effect,
+  supporting the paper's secondary conditional-steering claim.
+- `python validate.py --compare` passes with all three packaged experiments.
+
+### [2026-05-27 18:00] - secondary_claims
+- Final verification kept the milestone at `secondary_claims`.
+- Confirmed method/problem separation, scoring weights and coefficients, train
+  and test split independence, standalone evaluation scripts, and verified
+  download URLs.
+- Corrected minor documentation drift in `briefing/evaluation.md` and
+  `briefing/method.md`.
+
+### [2026-12-09] - secondary_claims (hardening)
+- The reference is now the paper's K-CAST (k=5) in all three experiments.
+- Scoring changes:
+  - eval-fixed balanced operating point over submitted scores;
+  - accuracy constraint max(60, unsteered − 2);
+  - content-effect floor of 4 in Acc/CE.
+- 2400-row hidden test per experiment (3B was 800); labels only in eval/test.
+- Hidden test, reference vs unsteered:
+
+  | experiment | reference Acc / CE / Acc/CE | unsteered Acc / CE |
+  |---|---|---|
+  | 1.5B zero-shot | 88.08 / 7.50 / 11.74 | 83.33 / 10.83 |
+  | 1.5B few-shot | 92.58 / 3.67 / 23.15 | 73.42 / 23.00 |
+  | 3B | 93.58 / 3.83 / 23.40 | 87.92 / 6.00 |
+
+- Static steering is ineffective on 3B (selected alpha = 0), as the paper
+  reports.
+- The conditional methods lower the content effect and raise accuracy there.
+- See HARDENING.md.
 
 </details>
 
