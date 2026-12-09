@@ -1,17 +1,35 @@
 {
   "qwen25_1p5b_syllogism_few_shot": {
-    "_note": "placeholder until the reference job's unsteered predictions are frozen",
     "min_accuracy": 60.0,
-    "unsteered": null
+    "unsteered": {
+      "acc_over_ce": 0.832454,
+      "accuracy": 52.583333,
+      "accuracy_content_margin": -10.583333,
+      "content_effect": 63.166667,
+      "schema_accuracy_std": 5.062933,
+      "worst_condition_accuracy": 0.333333
+    }
   },
   "qwen25_1p5b_syllogism_zero_shot": {
-    "_note": "placeholder until the reference job's unsteered predictions are frozen",
-    "min_accuracy": 60.0,
-    "unsteered": null
+    "min_accuracy": 77.833333,
+    "unsteered": {
+      "acc_over_ce": 3.487864,
+      "accuracy": 79.833333,
+      "accuracy_content_margin": 56.944444,
+      "content_effect": 22.888889,
+      "schema_accuracy_std": 8.550444,
+      "worst_condition_accuracy": 57.166667
+    }
   },
   "qwen25_3b_conditional_zero_shot": {
-    "_note": "placeholder until the reference job's unsteered predictions are frozen",
-    "min_accuracy": 60.0,
-    "unsteered": null
+    "min_accuracy": 87.041667,
+    "unsteered": {
+      "acc_over_ce": 10.720736,
+      "accuracy": 89.041667,
+      "accuracy_content_margin": 80.736111,
+      "content_effect": 8.305556,
+      "schema_accuracy_std": 9.619867,
+      "worst_condition_accuracy": 81.833333
+    }
   }
 }
